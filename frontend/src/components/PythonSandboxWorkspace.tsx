@@ -190,15 +190,16 @@ export default function PythonSandboxWorkspace(props: TypedWorkspaceProps) {
       </select>
     </label>
     {sourceId && !source && <p className="tool-warning">The selected code source is disconnected. Showing this workspace&apos;s code instead.</p>}
-    <textarea
-      className="studio-code python-code"
-      aria-label="Python code"
-      spellCheck={false}
-      readOnly={!!source}
-      value={code}
-      onChange={(event) => app.patch({ text: event.target.value })}
-    />
-    <small className="tool-hint">Use <code># %% Section name</code> to split this document into separately rendered output blocks. Sections share variables in order. Connect text, tables, images, or controls to expose them as <code>texts</code>, <code>tables</code>, <code>files</code>, and <code>controls</code>. Set <code>result</code> to a dict of columns/rows, a list of dicts, or a DataFrame-like object with <code>to_dict()</code> to publish a table. Matplotlib figures, PIL images, and PNG files written to the working directory are captured automatically.</small>
+    {!source && <>
+      <textarea
+        className="studio-code python-code"
+        aria-label="Python code"
+        spellCheck={false}
+        value={code}
+        onChange={(event) => app.patch({ text: event.target.value })}
+      />
+      <small className="tool-hint">Use <code># %% Section name</code> to split this document into separately rendered output blocks. Sections share variables in order. Connect text, tables, images, or controls to expose them as <code>texts</code>, <code>tables</code>, <code>files</code>, and <code>controls</code>. Set <code>result</code> to a dict of columns/rows, a list of dicts, or a DataFrame-like object with <code>to_dict()</code> to publish a table. Matplotlib figures, PIL images, and PNG files written to the working directory are captured automatically.</small>
+    </>}
     {app.sources.length > 0 && <div className="tool-summary">{app.sources.filter((item) => item.id !== source?.id).map((item) => <div key={item.id}><strong>{item.name}</strong><small> {workspaceDefinition(item.type)?.outputs.join(", ") || item.type}</small></div>)}</div>}
     {!stored.length && <p className="tool-hint">Press Run to execute. Output appears here, section by section.</p>}
     {stored.map((section, index) => <section className={`python-section${section.error ? " python-section-error" : ""}`} key={`${index}-${section.title}`}>

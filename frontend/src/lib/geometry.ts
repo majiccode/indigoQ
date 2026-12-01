@@ -162,6 +162,28 @@ export function cubicTangent(route: Route, t: number): Point {
   };
 }
 
+function distanceToSegment(point: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSq = dx * dx + dy * dy;
+  const t =
+    lengthSq > 0
+      ? clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSq, 0, 1)
+      : 0;
+  return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
+}
+
+export function distanceToRoute(route: Route, point: Point, segments = 48): number {
+  let closest = Infinity;
+  let previous = route.p0;
+  for (let index = 1; index <= segments; index += 1) {
+    const current = cubicPoint(route, index / segments);
+    closest = Math.min(closest, distanceToSegment(point, previous, current));
+    previous = current;
+  }
+  return closest;
+}
+
 export function hashString(value: string): number {
   let hash = 2166136261;
   for (let index = 0; index < value.length; index += 1) {

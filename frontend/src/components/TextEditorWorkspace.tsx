@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Compartment, EditorState, StateField } from "@codemirror/state";
+import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, Decoration, WidgetType, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, type DecorationSet } from "@codemirror/view";
 import { createRoot, type Root } from "react-dom/client";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -60,8 +60,10 @@ const highlight = HighlightStyle.define([
 const theme = EditorView.theme({
   "&": { height: "100%", background: "#192019", color: "#e1e6d9", fontSize: "16px" },
   ".cm-scroller": { overflow: "auto", fontFamily: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif", lineHeight: "1.85" },
-  ".cm-content": { padding: "18px 0 90px", caretColor: "#d8c0ff" },
-  ".cm-line": { padding: "0 24px" },
+  // Horizontal inset lives on a margin (not line padding) so CodeMirror's
+  // selection rectangles measure the true text edges inside scaled containers.
+  ".cm-content": { padding: "18px 0 90px", margin: "0 24px", caretColor: "#d8c0ff" },
+  ".cm-line": { padding: "0" },
   ".cm-gutters": { background: "#171e17", color: "#596754", borderRight: "1px solid #364232" },
   ".cm-gutterElement": { padding: "0 12px" },
   ".cm-activeLineGutter, .cm-activeLine": { background: "#242e2266" },
@@ -104,18 +106,40 @@ class InlineInstruments extends WidgetType {
   ignoreEvent() { return true; }
 }
 
+const setPointerSelecting = StateEffect.define<boolean>();
+
+const pointerSelectingField = StateField.define<boolean>({
+  create: () => false,
+  update: (value, transaction) => {
+    for (const effect of transaction.effects) {
+      if (effect.is(setPointerSelecting)) return effect.value;
+    }
+    return value;
+  },
+});
+
 function inlineDecorations(state: EditorState): DecorationSet {
   const selection = state.selection.main;
-  const line = state.doc.lineAt(selection.head);
   // Reveal controls beside the edited text only after a deliberate selection.
   if (selection.empty) return Decoration.none;
+  // Anchor the controls after the end of the selection (not the drag head) so a
+  // right-to-left selection never splits its own highlight with the block widget.
+  const line = state.doc.lineAt(selection.to);
   const tokens = detectSelectionTokens(state.doc.toString(), 0, selection.from, selection.to);
   return tokens.length ? Decoration.set([Decoration.widget({ widget: new InlineInstruments(tokens), block: true, side: 1 }).range(line.to)]) : Decoration.none;
 }
 
 const inlineInstrumentField = StateField.define<DecorationSet>({
-  create: inlineDecorations,
-  update: (value, transaction) => transaction.docChanged || transaction.selection ? inlineDecorations(transaction.state) : value,
+  create: () => Decoration.none,
+  update: (value, transaction) => {
+    // Keep the current controls frozen (and hidden via CSS) while a pointer
+    // drag is in progress so the selection never shifts the layout mid-drag.
+    if (transaction.state.field(pointerSelectingField)) return value;
+    const settle = transaction.effects.some((effect) => effect.is(setPointerSelecting));
+    return transaction.docChanged || transaction.selection || settle
+      ? inlineDecorations(transaction.state)
+      : value;
+  },
   provide: (field) => EditorView.decorations.from(field),
 });
 
@@ -168,7 +192,7 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
         lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), drawSelection(), history(), bracketMatching(), codeFolding(), foldGutter(), sectionFold,
         languageCompartment.current.of(languageExtension(initialLanguage)),
         syntaxHighlighting(highlight), theme, keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
-        EditorView.lineWrapping, inlineInstrumentField,
+        EditorView.lineWrapping, pointerSelectingField, inlineInstrumentField,
         EditorView.contentAttributes.of({ "aria-label": "Text editor" }),
         EditorView.updateListener.of((update) => {
           if (update.selectionSet || update.docChanged) {
@@ -192,12 +216,36 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
       ] }),
     });
     viewRef.current = view;
+    const beginPointerSelection = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const target = event.target as HTMLElement | null;
+      if (!target || !view.dom.contains(target) || target.closest(".editor-inline-instruments")) return;
+      view.dom.classList.add("is-pointer-selecting");
+      if (!view.state.field(pointerSelectingField)) {
+        view.dispatch({ effects: setPointerSelecting.of(true) });
+      }
+    };
+    const endPointerSelection = () => {
+      if (!view.dom.classList.contains("is-pointer-selecting")) return;
+      view.dom.classList.remove("is-pointer-selecting");
+      if (view.state.field(pointerSelectingField)) {
+        view.dispatch({ effects: setPointerSelecting.of(false) });
+      }
+    };
+    window.addEventListener("pointerdown", beginPointerSelection, true);
+    window.addEventListener("pointerup", endPointerSelection, true);
+    window.addEventListener("pointercancel", endPointerSelection, true);
+    window.addEventListener("blur", endPointerSelection);
     return () => {
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         const draft = documentRef.current;
         void pendingRef.current.catch(() => {}).then(() => operationRef.current({ kind: "draft", document: draft })).catch(() => {});
       }
+      window.removeEventListener("pointerdown", beginPointerSelection, true);
+      window.removeEventListener("pointerup", endPointerSelection, true);
+      window.removeEventListener("pointercancel", endPointerSelection, true);
+      window.removeEventListener("blur", endPointerSelection);
       view.destroy();
       viewRef.current = null;
     };

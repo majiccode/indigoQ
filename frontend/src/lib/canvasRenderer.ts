@@ -64,7 +64,7 @@ export function drawScene(frame: SceneFrame): void {
   frame.wires.forEach((wire) => {
     const route = frame.routes.get(wire.id);
     if (route) {
-      paintWire(ctx, route, wire.id, frame.time, scale);
+      paintWire(ctx, route, wire.id, frame.time, scale, frame.mode.kind === "idle" && frame.hover.wireId === wire.id);
     }
   });
 
@@ -73,6 +73,7 @@ export function drawScene(frame: SceneFrame): void {
   });
 
   paintEndpoints(ctx, frame);
+  paintWireDeleteBadge(ctx, frame);
   paintHoverPort(ctx, frame);
 
   if (frame.mode.kind === "create") {
@@ -175,10 +176,22 @@ function paintWire(
   seed: string,
   time: number,
   scale: number,
+  hovered = false,
 ): void {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+
+  if (hovered) {
+    ctx.beginPath();
+    ctx.moveTo(route.p0.x, route.p0.y);
+    ctx.bezierCurveTo(route.c1.x, route.c1.y, route.c2.x, route.c2.y, route.p1.x, route.p1.y);
+    ctx.strokeStyle = "rgba(216, 224, 255, 0.85)";
+    ctx.lineWidth = screenWidth(3, scale);
+    ctx.shadowColor = "rgba(129, 140, 248, 0.8)";
+    ctx.shadowBlur = 18;
+    ctx.stroke();
+  }
 
   const gradient = ctx.createLinearGradient(route.p0.x, route.p0.y, route.p1.x, route.p1.y);
   gradient.addColorStop(0, COLORS.wireStart);
@@ -520,6 +533,41 @@ function paintEndpointDot(
   ctx.fill();
   ctx.strokeStyle = color;
   ctx.lineWidth = screenWidth(1.4, scale);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function paintWireDeleteBadge(ctx: CanvasRenderingContext2D, frame: SceneFrame): void {
+  const wireId = frame.hover.wireId;
+  if (!wireId || frame.mode.kind !== "idle") return;
+  const route = frame.routes.get(wireId);
+  if (!route) return;
+
+  const scale = frame.viewport.scale;
+  const point = cubicPoint(route, 0.5);
+  const radius = screenWidth(10, scale);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, radius, 0, TAU);
+  ctx.fillStyle = "rgba(10, 10, 24, 0.94)";
+  ctx.shadowColor = "rgba(129, 140, 248, 0.85)";
+  ctx.shadowBlur = 16;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(216, 224, 255, 0.9)";
+  ctx.lineWidth = screenWidth(1.4, scale);
+  ctx.stroke();
+
+  const arm = radius * 0.42;
+  ctx.beginPath();
+  ctx.moveTo(point.x - arm, point.y - arm);
+  ctx.lineTo(point.x + arm, point.y + arm);
+  ctx.moveTo(point.x + arm, point.y - arm);
+  ctx.lineTo(point.x - arm, point.y + arm);
+  ctx.strokeStyle = "rgba(238, 242, 255, 0.95)";
+  ctx.lineWidth = screenWidth(1.6, scale);
+  ctx.lineCap = "round";
   ctx.stroke();
   ctx.restore();
 }

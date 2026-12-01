@@ -27,6 +27,8 @@ import {
   clamp,
   closestBorderPoint,
   computeRoute,
+  cubicPoint,
+  distanceToRoute,
   normalizeRect,
   pointInHeader,
   pointInWorkspaceMagnify,
@@ -61,6 +63,8 @@ import type {
 
 const PORT_HIT_PX = 10;
 const TARGET_HIT_PX = 34;
+const WIRE_HIT_PX = 8;
+const DELETE_BADGE_PX = 13;
 const CREATE_MIN_PX = 28;
 const SAVE_DELAY_MS = 550;
 const FIT_PADDING_PX = 140;
@@ -138,7 +142,27 @@ function findWireTarget(
   return best;
 }
 
-const EMPTY_HOVER: HoverState = { workspaceId: null, port: null };
+function nearestWireAt(
+  wires: Wire[],
+  routes: Map<string, Route>,
+  point: Point,
+  tolerance: number,
+): Wire | null {
+  let best: Wire | null = null;
+  let bestDistance = tolerance;
+  for (const wire of wires) {
+    const route = routes.get(wire.id);
+    if (!route) continue;
+    const distance = distanceToRoute(route, point);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = wire;
+    }
+  }
+  return best;
+}
+
+const EMPTY_HOVER: HoverState = { workspaceId: null, port: null, wireId: null };
 
 interface CanvasBoardProps {
   focusWorkspaceId?: string | null;
@@ -176,6 +200,7 @@ export default function CanvasBoard({
   const sizeRef = useRef<Size>({ width: 0, height: 0, dpr: 1 });
   const modeRef = useRef<InteractionMode>({ kind: "idle" });
   const hoverRef = useRef<HoverState>(EMPTY_HOVER);
+  const routesRef = useRef<Map<string, Route>>(new Map());
   const selectedRef = useRef<string | null>(null);
   const renamingRef = useRef<RenameOverlay | null>(null);
   const sceneRevRef = useRef(0);
@@ -256,6 +281,16 @@ export default function CanvasBoard({
     selectedRef.current = id;
     setSelectedWorkspaceId(id);
   }, []);
+
+  const deleteWire = useCallback((id: string) => {
+    commitGraph({
+      ...graphRef.current,
+      wires: graphRef.current.wires.filter((wire) => wire.id !== id),
+    });
+    if (hoverRef.current.wireId === id) {
+      hoverRef.current = { ...hoverRef.current, wireId: null };
+    }
+  }, [commitGraph]);
 
   const cancelRename = useCallback(() => {
     renamingRef.current = null;
@@ -827,6 +862,7 @@ export default function CanvasBoard({
           }
 
           routes = nextRoutes;
+          routesRef.current = nextRoutes;
           lastRevision = sceneRevRef.current;
         }
 
@@ -980,6 +1016,24 @@ export default function CanvasBoard({
         return;
       }
 
+      if (!workspace && event.button === 0) {
+        const wireHit = nearestWireAt(
+          graphRef.current.wires,
+          routesRef.current,
+          world,
+          WIRE_HIT_PX / viewport.scale,
+        );
+        const badgeRoute = wireHit ? routesRef.current.get(wireHit.id) : null;
+        const badgePoint = badgeRoute ? cubicPoint(badgeRoute, 0.5) : null;
+        const overBadge = !!wireHit && hoverRef.current.wireId === wireHit.id && !!badgePoint &&
+          Math.hypot(world.x - badgePoint.x, world.y - badgePoint.y) * viewport.scale <= DELETE_BADGE_PX;
+        if (overBadge && wireHit) {
+          event.preventDefault();
+          deleteWire(wireHit.id);
+          return;
+        }
+      }
+
       if (workspace) {
         selectWorkspace(workspace.id);
         canvas.setPointerCapture(event.pointerId);
@@ -1008,7 +1062,7 @@ export default function CanvasBoard({
       };
       canvas.style.cursor = "grabbing";
     },
-    [commitRename, selectWorkspace, focusWorkspaceIdProp, router],
+    [commitRename, deleteWire, selectWorkspace, focusWorkspaceIdProp, router],
   );
 
   const handlePointerMove = useCallback(
@@ -1125,6 +1179,15 @@ export default function CanvasBoard({
         PORT_HIT_PX / viewport.scale,
         selectedRef.current,
       );
+      const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
+      const hoveredWire = !border && !workspace && !spaceRef.current
+        ? nearestWireAt(
+            graphRef.current.wires,
+            routesRef.current,
+            world,
+            WIRE_HIT_PX / viewport.scale,
+          )
+        : null;
       hoverRef.current = border
         ? {
             workspaceId: border.workspace.id,
@@ -1134,13 +1197,16 @@ export default function CanvasBoard({
               point: border.point,
             },
           }
-        : EMPTY_HOVER;
+        : hoveredWire
+          ? { workspaceId: null, port: null, wireId: hoveredWire.id }
+          : EMPTY_HOVER;
 
-      const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
       if (workspace && !spaceRef.current && pointInWorkspaceMagnify(workspace, world, viewport.scale)) {
         canvas.style.cursor = "pointer";
       } else if (border) {
         canvas.style.cursor = "crosshair";
+      } else if (hoveredWire) {
+        canvas.style.cursor = "pointer";
       } else if (workspace && pointInHeader(workspace, world)) {
         canvas.style.cursor = "grab";
       } else if (spaceRef.current) {
@@ -1651,7 +1717,8 @@ export default function CanvasBoard({
         Left-drag empty canvas to pan, or right-drag to create isolated workspaces. Drag from a workspace border to create a
         dataflow wire. Drag the workspace header to move it, or a corner to resize it.
         Double-click the body to open a workspace. Double-click the header to rename it. Drag a
-        corner to resize. Press Delete to remove the selected workspace, and press Escape to cancel.
+        corner to resize. Hover a wire to reveal its delete button and click it to remove the wire.
+        Press Delete to remove the selected workspace, and press Escape to cancel.
       </p>
 
     </div>
