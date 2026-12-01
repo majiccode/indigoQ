@@ -32,6 +32,7 @@ StudioKind = Literal[
     "electronic-workspace",
     "model-workspace",
     "world-workspace",
+    "python-sandbox",
 ]
 
 

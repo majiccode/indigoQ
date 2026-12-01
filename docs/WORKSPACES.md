@@ -13,6 +13,7 @@ Export Files workspace. Each tool is also available from the workspace picker.
 | Circuit parts or imported circuit JSON | Electronic Workshop → FileWorkspace | Circuit JSON or text planning notes |
 | Sample meshes or model JSON | 3D Modeler → World Builder → FileWorkspace | Reusable models and self-contained scenes |
 | Browser-approved USB device | USB Debug → Document Preview / Ollama | Published traffic log |
+| TextEditor code + text/table inputs | Python Sandbox → Data Table / Ollama / FileWorkspace | Section outputs, tables, and matplotlib/PIL images |
 
 Edits to circuits, model geometry, scene instances, and tool settings are saved
 with the graph. Export/publish actions create explicit downstream snapshots and
@@ -192,6 +193,43 @@ Text to Speech or Diff / Compare.
 MP4, WebM, and other video MIME types are recognized. Common filename extensions
 are a fallback for missing/generic MIME types; explicit `audio/webm` recordings
 remain audio. Container detection does not guarantee browser codec support.
+
+## Python Sandbox
+
+Load **Examples → Python Sandbox** for a wired notebook with a TextEditor code
+source, notes and measurement inputs, saved section output, a matplotlib figure,
+and a downstream Data Table.
+
+Write Python in the sandbox or wire **TextEditor / Ollama → Python Sandbox** and
+select that text source under **Python code from**. Use `# %% Section name` markers to split
+the document into separately rendered output blocks; sections share variables in
+order. Press **Run**, or enable
+**Auto-update** in the workspace header to re-run when code or connected inputs
+change. The TextEditor auto-detects Python (or you can choose it explicitly) and
+folds `# %%` sections in the gutter.
+
+Connected inputs are available in each section:
+
+| Variable | Contents |
+| --- | --- |
+| `texts` | List of `{name, text}` from connected text outputs |
+| `tables` | List of `{name, columns, rows}` from connected tables |
+| `files` | List of `{name, path, mimeType, size}` written into the sandbox working directory |
+| `controls` | Mapping of connected control names to values |
+| `get_text()`, `get_table()`, `get_records()` | Convenience accessors for the first (or indexed) input |
+
+Each section captures stdout and stderr separately. matplotlib figures, PIL
+`Image` objects, and PNG/JPEG/GIF/WebP/SVG files written to the working directory
+are returned as images. Set `result` to a dict with `columns`/`rows`, a list of
+dicts, a list of rows, a dict of columns, or a DataFrame-like object with
+`to_dict()` to publish a table. The combined stdout publishes as text, images publish as files, and the
+last table publishes to connected table consumers.
+
+The sandbox executes in a fresh temporary directory and a separate interpreter
+process. It applies CPU/time/size limits and blocks network access, subprocesses,
+and writes outside the working directory. Packages include numpy, matplotlib,
+and Pillow. This is a local convenience sandbox, not a hardened multi-tenant
+security boundary; run only code you trust.
 
 ## Related documentation
 

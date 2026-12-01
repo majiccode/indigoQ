@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EditorState, StateField } from "@codemirror/state";
+import { Compartment, EditorState, StateField } from "@codemirror/state";
 import { EditorView, Decoration, WidgetType, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, type DecorationSet } from "@codemirror/view";
 import { createRoot, type Root } from "react-dom/client";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { HighlightStyle, syntaxHighlighting, bracketMatching } from "@codemirror/language";
+import { HighlightStyle, syntaxHighlighting, bracketMatching, codeFolding, foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import { javascript } from "@codemirror/lang-javascript";
+import { python } from "@codemirror/lang-python";
 import { tags } from "@lezer/highlight";
+import { PYTHON_SANDBOX_EXAMPLE } from "@/lib/studio";
 import { connectedWorkspaces, type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import type { EditorDocument, Workspace } from "@/lib/types";
 import { workspaceText } from "@/lib/workspaceData";
@@ -18,6 +20,33 @@ import { useSpeechInput } from "./useSpeechInput";
 import { appendSpeech } from "@/lib/speech";
 
 const EXAMPLE = `// A living document. Select a value to shape it.\n\nconst signal = {\n  frequency: 220,\n  amplitude: 0.65,\n  phase: 0.25,\n};\n\n// Tune the curve with the controls below.\nconst envelope = {\n  attack: 0.12,\n  decay: 0.45,\n  sustain: 0.7,\n  release: 1.2,\n};\n\nconst points = [0.2, 0.85, 0.4, 0.65, 0.3];\n\n// Select these values for colour wheels, toggles, dials and XY pads.\nconst accent = "#c8a4ff";\nconst overlay = "rgba(200, 164, 255, 0.8)";\nconst tint = "hsv(264, 36%, 100%)";\nconst enabled = true;\nconst spacing = "24px";\nconst rotation = "45deg";\nconst position = { x: 10, y: 20 };\nconst anchor = [0.2, 0.8];\n\n// Wire a FileWorkspace → here to open a file.\n// Wire here → a FileWorkspace to save your document.\n`;
+
+type LanguageMode = "auto" | "javascript" | "python";
+type ActiveLanguage = "javascript" | "python";
+
+function detectLanguage(text: string, name: string): ActiveLanguage {
+  if (/\.pyw?$/i.test(name)) return "python";
+  if (/\.(m?js|cjs|jsx|ts|tsx|json)$/i.test(name)) return "javascript";
+  const pythonSignals = (text.match(/(^|\n)\s*(def |class |from [\w.]+ import |import [\w.]+|#\s*%%)/g) ?? []).length;
+  const javascriptSignals = (text.match(/(^|\n)\s*(const |let |var |function |export |import .* from )/g) ?? []).length;
+  return pythonSignals > javascriptSignals ? "python" : "javascript";
+}
+
+function languageExtension(language: ActiveLanguage) {
+  return language === "python" ? python() : javascript();
+}
+
+const sectionFold = foldService.of((state, lineStart) => {
+  const line = state.doc.lineAt(lineStart);
+  if (!/^\s*#\s*%%/.test(line.text)) return null;
+  let end = line.to;
+  for (let number = line.number + 1; number <= state.doc.lines; number++) {
+    const next = state.doc.line(number);
+    if (/^\s*#\s*%%/.test(next.text)) break;
+    end = next.to;
+  }
+  return end > line.to ? { from: line.to, to: end } : null;
+});
 
 const highlight = HighlightStyle.define([
   { tag: tags.comment, color: "#788575", fontStyle: "italic" },
@@ -103,6 +132,11 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
   const [filename, setFilename] = useState(initial.name);
   const [overwrite, setOverwrite] = useState("");
   const [busy, setBusy] = useState(false);
+  const [language, setLanguage] = useState<LanguageMode>("auto");
+  const [activeLanguage, setActiveLanguage] = useState<ActiveLanguage>(() => detectLanguage(initial.text, initial.name));
+  const languageCompartment = useRef(new Compartment());
+  const languageRef = useRef<LanguageMode>("auto");
+  const activeLanguageRef = useRef<ActiveLanguage>(activeLanguage);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const documentRef = useRef(document);
@@ -125,11 +159,15 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
   useEffect(() => {
     if (!hostRef.current) return;
     const initialDocument = documentRef.current;
+    const initialLanguage = detectLanguage(initialDocument.text, initialDocument.name);
+    activeLanguageRef.current = initialLanguage;
+    setActiveLanguage(initialLanguage);
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({ doc: initialDocument.text, extensions: [
-        lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), drawSelection(), history(), bracketMatching(), javascript(),
-        syntaxHighlighting(highlight), theme, keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), drawSelection(), history(), bracketMatching(), codeFolding(), foldGutter(), sectionFold,
+        languageCompartment.current.of(languageExtension(initialLanguage)),
+        syntaxHighlighting(highlight), theme, keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
         EditorView.lineWrapping, inlineInstrumentField,
         EditorView.contentAttributes.of({ "aria-label": "Text editor" }),
         EditorView.updateListener.of((update) => {
@@ -164,6 +202,33 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
       viewRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (languageRef.current !== "auto") return;
+    const detected = detectLanguage(document.text, document.name);
+    if (detected === activeLanguageRef.current) return;
+    activeLanguageRef.current = detected;
+    setActiveLanguage(detected);
+    viewRef.current?.dispatch({ effects: languageCompartment.current.reconfigure(languageExtension(detected)) });
+  }, [document.text, document.name]);
+
+  const chooseLanguage = (next: LanguageMode) => {
+    languageRef.current = next;
+    setLanguage(next);
+    const resolved = next === "auto" ? detectLanguage(documentRef.current.text, documentRef.current.name) : next;
+    activeLanguageRef.current = resolved;
+    setActiveLanguage(resolved);
+    viewRef.current?.dispatch({ effects: languageCompartment.current.reconfigure(languageExtension(resolved)) });
+  };
+
+  const insertSection = () => {
+    const view = viewRef.current;
+    if (!view) return;
+    const selection = view.state.selection.main;
+    const line = view.state.doc.lineAt(selection.head);
+    const insert = `\n# %% Section\n`;
+    view.dispatch({ changes: { from: line.to, insert }, selection: { anchor: line.to + insert.length } });
+  };
 
   useSpeechInput(graph, workspace.id, (phrase) => {
     const view = viewRef.current;
@@ -224,7 +289,13 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
           const view = viewRef.current;
           if (source && view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: workspaceText(source) } });
         }}><option value="">Import text…</option>{textInputs.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
-        <button type="button" className="editor-example" onClick={() => viewRef.current?.dispatch({ changes: { from: 0, to: viewRef.current.state.doc.length, insert: EXAMPLE } })}>Example</button>
+        <select aria-label="Editor language" value={language} onChange={(event) => chooseLanguage(event.target.value as LanguageMode)}>
+          <option value="auto">Auto · {activeLanguage === "python" ? "Python" : "JavaScript"}</option>
+          <option value="javascript">JavaScript</option>
+          <option value="python">Python</option>
+        </select>
+        <button type="button" className="editor-example" onClick={insertSection} title="Insert a # %% section marker">+ Section</button>
+        <button type="button" className="editor-example" onClick={() => viewRef.current?.dispatch({ changes: { from: 0, to: viewRef.current.state.doc.length, insert: activeLanguageRef.current === "python" ? PYTHON_SANDBOX_EXAMPLE : EXAMPLE } })}>Example</button>
         <span className="editor-live-badge">● LIVE TEXT</span>
       </div>
       <div className="editor-surface" ref={hostRef} />

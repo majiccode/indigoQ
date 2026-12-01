@@ -27,6 +27,7 @@ import SystemMonitorWorkspace from "./SystemMonitorWorkspace";
 import ElectronicWorkspace from "./ElectronicWorkspace";
 import ModelWorkspace from "./ModelWorkspace";
 import WorldWorkspace from "./WorldWorkspace";
+import PythonSandboxWorkspace from "./PythonSandboxWorkspace";
 import { STUDIO_NAMES } from "@/lib/studio";
 import { registerWorkspaceType } from "@/lib/workspaceRegistry";
 
@@ -49,6 +50,7 @@ registerWorkspaceType({ type: "model-bench", name: STUDIO_NAMES["model-bench"], 
 registerWorkspaceType({ type: "model-workspace", name: STUDIO_NAMES["model-workspace"], description: "Wireframe 3D modeler with back-face culling. Build meshes, spin, export JSON models. Wire OllamaWorkspace → here for design help.", inputs: ["text", "controls"], outputs: ["text", "files"], component: ModelWorkspace });
 registerWorkspaceType({ type: "ollama", name: "Ollama", description: "Local AI with connected context and streaming output.", inputs: ["files", "text", "table"], outputs: ["text"], component: OllamaWorkspace, });
 registerWorkspaceType({ type: "playground", name: STUDIO_NAMES.playground, description: "Sandboxed HTML/CSS/JS apps with live connected data.", inputs: ["text", "table", "controls"], outputs: ["text", "table"], component: PlaygroundWorkspace });
+registerWorkspaceType({ type: "python-sandbox", name: STUDIO_NAMES["python-sandbox"], description: "Run Python code from this workspace or a connected TextEditor/Ollama. Capture stdout, stderr, tables, and matplotlib/PIL images per # %% section.", inputs: ["text", "table", "files", "controls"], outputs: ["text", "table", "files"], component: PythonSandboxWorkspace });
 registerWorkspaceType({ type: "simulation", name: STUDIO_NAMES.simulation, description: "Animate springs, pendulums, orbits, populations, and epidemics.", inputs: ["controls"], outputs: ["table", "text"], component: SimulationWorkspace });
 registerWorkspaceType({ type: "speech-to-text", name: STUDIO_NAMES["speech-to-text"], description: "Live microphone spectrum and speech transcription to connected text workspaces. Reads connected text aloud.", inputs: ["text"], outputs: ["text"], component: TextToSpeechWorkspace });
 registerWorkspaceType({ type: "sql", name: STUDIO_NAMES.sql, description: "Join and aggregate connected tables using read-only SQL.", inputs: ["table"], outputs: ["text", "table"], component: SqlWorkspace });

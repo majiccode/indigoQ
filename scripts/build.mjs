@@ -31,7 +31,9 @@ run(pnpm, ["--dir", "frontend", "build"], root, { INDIGOQ_STATIC_EXPORT: "1", NE
 run("uv", ["run", "--frozen", "--group", "packaging", "pyinstaller", "--noconfirm", "--clean", "--onedir", "--name", "indigoq-server",
   "--distpath", "../dist/server", "--workpath", "../build/pyinstaller", "--specpath", "../build",
   "--add-data", `${path.join(root, "frontend/out")}${path.delimiter}frontend/out`,
-  "--collect-submodules", "uvicorn", "--collect-submodules", "app", "launcher.py"], path.join(root, "backend"));
+  "--collect-submodules", "uvicorn", "--collect-submodules", "app",
+  "--collect-submodules", "matplotlib", "--collect-submodules", "numpy",
+  "--collect-submodules", "PIL", "launcher.py"], path.join(root, "backend"));
 const version = JSON.parse(readFileSync(path.join(root, "package.json"))).version;
 const name = `indigoQ-${version}-${process.platform}-${process.arch}-server`;
 const bundle = path.join(root, "dist/portable", name);

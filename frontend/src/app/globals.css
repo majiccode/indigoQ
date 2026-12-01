@@ -41,6 +41,19 @@
 .studio-grow { flex: 1; }
 .studio-code { min-height: 220px !important; tab-size: 2; }
 .studio-output { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 500px; overflow: auto; margin: 10px 0; padding: 12px; background: #101810; border: 1px solid #46533f; border-radius: 6px; font: 11px/1.7 ui-monospace, monospace; }
+.python-code { min-height: 280px !important; color: #d7c3f1; }
+.python-section { margin: 12px 0; border: 1px solid #46533f; border-radius: 8px; background: #131b13; overflow: hidden; }
+.python-section > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: #1c261c; border-bottom: 1px solid #364232; }
+.python-section > header strong { font-size: 12px; color: #d8c0ff; }
+.python-section > header span { color: #9cad91; font: 10px ui-monospace, monospace; }
+.python-section .studio-output { margin: 8px 10px; max-height: 340px; }
+.python-section-error { border-color: #835351; }
+.python-section-error > header { background: #2a1818; border-bottom-color: #5c3a3a; }
+.python-stderr { color: #f0b5aa; border-color: #835351; background: #1d1111; }
+.python-figure { margin: 10px; }
+.python-figure img { display: block; width: 100%; max-height: 420px; object-fit: contain; border: 1px solid #364232; border-radius: 6px; background: #fff; }
+.python-figure figcaption { margin-top: 5px; color: #9cad91; font-size: 10px; }
+.python-figure a { color: #c8a4ff; }
 .studio-visual { display: block; width: 100%; background: #101b20; border: 1px solid #38505a; border-radius: 8px; margin: 10px 0; touch-action: none; }
 .studio-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
 .tool-toolbar input[type=number] { width: 88px; }
@@ -1427,11 +1440,103 @@ input:focus-visible {
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  pointer-events: auto;
+  pointer-events: none;
+}
+
+.graph-workspace-clip {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border-radius: 0 0 16px 16px;
+  border-radius: 16px;
   /* Keep the canvas border available for wiring and corner resizing. */
-  clip-path: inset(2px 3px 3px round 0 0 13px 13px);
+  clip-path: inset(2px 3px 3px round 16px);
+}
+
+.graph-workspace-border {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 16px;
+  border: var(--ws-border, 1.4px) solid rgba(129, 140, 248, 0.48);
+}
+
+.graph-workspace-content.is-selected .graph-workspace-border {
+  border-width: var(--ws-selected-border, 2px);
+  border-color: rgba(199, 210, 254, 0.95);
+  box-shadow: 0 0 0 var(--ws-glow, 7px) rgba(129, 140, 248, 0.28);
+}
+
+.graph-workspace-header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  cursor: grab;
+  background: linear-gradient(90deg, #2b2c68, #23244a 55%, #2d2052);
+  border-bottom: 1px solid rgba(129, 140, 248, 0.22);
+}
+
+.graph-workspace-content.is-selected .graph-workspace-header {
+  background: linear-gradient(90deg, #2f3072, #272957 55%, #32245d);
+}
+
+.graph-workspace-dots {
+  position: absolute;
+  top: 50%;
+  left: 17px;
+  width: 12px;
+  height: 15px;
+  transform: translateY(-50%);
+  background-image: radial-gradient(circle, rgba(199, 210, 254, 0.38) 1px, transparent 1.2px);
+  background-size: 6px 5px;
+}
+
+.graph-workspace-title {
+  min-width: 0;
+  padding: 0 42px 0 38px;
+  overflow: hidden;
+  color: #eef0ff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 42px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graph-workspace-content.is-selected .graph-workspace-title { color: #fff; }
+
+.graph-workspace-magnify {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  width: 11px;
+  height: 11px;
+  transform: translateY(-50%);
+  border: 1.3px solid rgba(206, 214, 255, 0.62);
+  border-radius: 50%;
+}
+
+.graph-workspace-magnify::after {
+  position: absolute;
+  right: -4px;
+  bottom: -1px;
+  width: 5px;
+  height: 1.3px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+  background: rgba(206, 214, 255, 0.62);
+  content: "";
+}
+
+.graph-workspace-body {
+  position: absolute;
+  inset: 42px 0 0;
+  display: flex;
+  min-height: 0;
+  pointer-events: auto;
 }
 
 .workspace-fullscreen {

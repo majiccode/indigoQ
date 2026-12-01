@@ -1,0 +1,365 @@
+{
+  "format": "indigoq",
+  "version": 1,
+  "graph": {
+    "workspaces": [
+      {
+        "id": "py-readme",
+        "name": "Start here \u2014 Python Sandbox",
+        "type": "text-editor",
+        "x": 0,
+        "y": 0,
+        "width": 460,
+        "height": 560,
+        "contents": [],
+        "editor": {
+          "name": "README.txt",
+          "sourceWorkspaceId": null,
+          "sourceFileId": null,
+          "text": "PYTHON SANDBOX\n\nThis canvas shows a small Python notebook.\n\n1. Open Python Notebook and edit the wave in any # %% section.\n2. Open Python Sandbox. Press Run, or enable Auto-update in the workspace header.\n3. Each # %% section reports its own stdout, stderr, tables, and images.\n4. Notes and Measurements are wired in as texts and tables.\n5. Wave Samples receives the result table from the sandbox; wire its text output to Ollama, a Document Preview, or another TextEditor.\n\nThe sandbox runs in a separate process with a working directory, a time limit, and no network or subprocess access. matplotlib figures, PIL images, and PNG files written to the working directory are captured automatically.\n\nSet result to a dict with columns/rows, a list of dicts, or a DataFrame-like object with to_dict() to publish a table."
+        }
+      },
+      {
+        "id": "py-editor",
+        "name": "Python Notebook",
+        "type": "text-editor",
+        "x": 540,
+        "y": 0,
+        "width": 580,
+        "height": 650,
+        "contents": [],
+        "editor": {
+          "name": "wave.py",
+          "sourceWorkspaceId": null,
+          "sourceFileId": null,
+          "text": "# %% Imports\nimport math\n\nprint(\"Python sandbox ready\")\nfor doc in texts:\n    print(\"connected text:\", doc[\"name\"], len(doc[\"text\"]), \"chars\")\nfor table in tables:\n    print(\"connected table:\", table[\"name\"], len(table[\"rows\"]), \"rows\")\n\n# %% Compute a damped wave\nx = [(-2 * math.pi) + (4 * math.pi) * i / 199 for i in range(200)]\ny = [math.sin(value) * math.exp(-0.15 * abs(value)) for value in x]\nprint(f\"min={min(y):.3f} max={max(y):.3f} mean={sum(y) / len(y):.3f}\")\n\nresult = {\"columns\": [\"x\", \"y\"], \"rows\": [[round(a, 4), round(b, 4)] for a, b in zip(x[::10], y[::10], strict=False)]}\n\n# %% Plot\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots(figsize=(6, 2.8), dpi=110)\nax.plot(x, y, color=\"#c8a4ff\", linewidth=2)\nax.fill_between(x, y, color=\"#c8a4ff\", alpha=0.15)\nax.set_title(\"Damped sine\")\nax.grid(alpha=0.25)\nfig.tight_layout()\n"
+        }
+      },
+      {
+        "id": "py-sandbox",
+        "name": "Python Sandbox",
+        "type": "python-sandbox",
+        "x": 1200,
+        "y": 0,
+        "width": 680,
+        "height": 780,
+        "contents": [],
+        "autoUpdate": true,
+        "tool": {
+          "kind": "python-sandbox",
+          "settings": {
+            "sourceId": "py-editor",
+            "timeout": 8,
+            "results": "[{\"title\": \"Imports\", \"stdout\": \"Python sandbox ready\\nconnected text: Notes 175 chars\\nconnected table: Measurements 4 rows\\n\", \"stderr\": \"\", \"imageIds\": [], \"error\": false, \"durationMs\": 112}, {\"title\": \"Compute a damped wave\", \"stdout\": \"min=-0.799 max=0.799 mean=0.000\\n\", \"stderr\": \"\", \"imageIds\": [], \"error\": false, \"durationMs\": 18}, {\"title\": \"Plot\", \"stdout\": \"\", \"stderr\": \"\", \"imageIds\": [\"python-demo-2-0\"], \"error\": false, \"durationMs\": 426}]",
+            "lastRun": "2026-12-01T12:00:00Z",
+            "lastDurationMs": 556
+          },
+          "text": "# %% Imports\nimport math\n\nprint(\"Python sandbox ready\")\nfor doc in texts:\n    print(\"connected text:\", doc[\"name\"], len(doc[\"text\"]), \"chars\")\nfor table in tables:\n    print(\"connected table:\", table[\"name\"], len(table[\"rows\"]), \"rows\")\n\n# %% Compute a damped wave\nx = [(-2 * math.pi) + (4 * math.pi) * i / 199 for i in range(200)]\ny = [math.sin(value) * math.exp(-0.15 * abs(value)) for value in x]\nprint(f\"min={min(y):.3f} max={max(y):.3f} mean={sum(y) / len(y):.3f}\")\n\nresult = {\"columns\": [\"x\", \"y\"], \"rows\": [[round(a, 4), round(b, 4)] for a, b in zip(x[::10], y[::10], strict=False)]}\n\n# %% Plot\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots(figsize=(6, 2.8), dpi=110)\nax.plot(x, y, color=\"#c8a4ff\", linewidth=2)\nax.fill_between(x, y, color=\"#c8a4ff\", alpha=0.15)\nax.set_title(\"Damped sine\")\nax.grid(alpha=0.25)\nfig.tight_layout()\n",
+          "output": "Python sandbox ready\nconnected text: Notes 175 chars\nconnected table: Measurements 4 rows\nmin=-0.799 max=0.799 mean=0.000\n",
+          "table": {
+            "kind": "data-table",
+            "columns": [
+              "x",
+              "y"
+            ],
+            "rows": [
+              [
+                "-6.2832",
+                "0.0"
+              ],
+              [
+                "-5.6517",
+                "0.2529"
+              ],
+              [
+                "-5.0202",
+                "0.4488"
+              ],
+              [
+                "-4.3888",
+                "0.4908"
+              ],
+              [
+                "-3.7573",
+                "0.3287"
+              ],
+              [
+                "-3.1258",
+                "-0.0099"
+              ],
+              [
+                "-2.4943",
+                "-0.4148"
+              ],
+              [
+                "-1.8629",
+                "-0.7242"
+              ],
+              [
+                "-1.2314",
+                "-0.7839"
+              ],
+              [
+                "-0.5999",
+                "-0.516"
+              ],
+              [
+                "0.0316",
+                "0.0314"
+              ],
+              [
+                "0.663",
+                "0.5573"
+              ],
+              [
+                "1.2945",
+                "0.7923"
+              ],
+              [
+                "1.926",
+                "0.7023"
+              ],
+              [
+                "2.5575",
+                "0.3758"
+              ],
+              [
+                "3.189",
+                "-0.0293"
+              ],
+              [
+                "3.8204",
+                "-0.354"
+              ],
+              [
+                "4.4519",
+                "-0.4955"
+              ],
+              [
+                "5.0834",
+                "-0.4348"
+              ],
+              [
+                "5.7149",
+                "-0.2284"
+              ]
+            ]
+          },
+          "files": [
+            {
+              "id": "python-demo-2-0",
+              "name": "figure-1.png",
+              "mimeType": "image/png",
+              "size": 12723,
+              "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAe8AAADYCAYAAADCgWtsAAAAOnRFWHRTb2Z0d2FyZQBNYXRwbG90bGliIHZlcnNpb24zLjExLjIsIGh0dHBzOi8vbWF0cGxvdGxpYi5vcmcvgI3uAAAAAAlwSFlzAAAN1wAADdcBQiibeAAAMR9JREFUeJzt3Ql0XNV5B/C/rH21Vq+yvOPdgDHG2BgTswco5EBDKG0hgZMQSJrTAoE2pwmcJjnlkDQhQEIDKac0cAoYGnYCJAZMvGFjY/C+Sba1L5ZkSdY+Pf935+lJQpulGc178/6/c3Q8Mx5Jb2Y087177/d9NyYQCAQgIiIinjEm0gcgIiIip0fBW0RExGMUvEVERDxGwVtERMRjFLxFREQ8RsFbRETEYxS8RUREPEbBW0RExGPiIn0AIn7w29/+Flu2bLEux8XFISMjA7NmzcKaNWusf6PNjh078Nhjj+GJJ56wHu9w/fKXv0R6ejpuu+22kB6fiNdp5C0yCv785z/jrbfewvLly3HOOecgLy8P7733HhYuXIibbroJJ0+ejKrXobCwEL/73e/Q3t4+op/z9ttvY926dSE7LpFooZG3yCjJysrC7bff3uO2nTt34qKLLsKtt96Kl156Sa9FL//4j/+IxMREPS8ivSh4i0TQ4sWL8cMf/tAKUp9//rk1Eqenn34af/nLX6zLnDaeM2cO/u7v/g6pqald3/vQQw9h8uTJmDp1Kt5//31UVlZixYoVuPHGG1FcXIzf//731r/z5s2zThoSEhK+8L0zZ87Eu+++a30vTyKuv/76LxxjRUUFnn32WRw8eBA5OTm4+eabrePp7pNPPsHzzz+PpqYmnH/++UhOTh7S429oaMBzzz2H3bt3IzMzE1dccYU1O2Hbs2eP9fh5bN2Pm4+JMxnV1dVYtmwZvva1ryEmJua0j1vEqzRtLhJhX/7yl61/GYBtDKoMYvzKz8+3AtyCBQtQW1vbdZ/XXnsNd999N773ve9ZwZIj1L//+7+3AtmqVauswDht2jQr4DGgd8fv/f73v2+dEMTHxyMtLQ233HILvvOd7/S434YNG6yAx1mB6dOno7S0FGeddRY++OCDrvu88sorVgAtKyuz7vPkk0/iH/7hHwZ93K2trVag/6//+i8UFBRYJxf33nuv9f39TZvzuO+7776ukxEG/DvvvNM6+Tnd4xbxNO4qJiLhdeONNwYWLFjQ5/81NjZyZ7/AD37wg36/v729PbBw4cLAj3/8467bVq5cGSgoKAg0NTV13faNb3zD+lkbNmzouu3VV1+1bisrK+vxvcnJyYHi4uKu21577bVATExMYPv27V2/c/r06YFVq1ZZl2333HNPYPHixYHOzs5Aa2urdQzf+973uv6/o6MjsGzZMut3njp1qt/HtG3bNus+x44d63F7UVFR1+XLL788cPPNN3/hMfM5s/36178OJCYmWr93qMct4nUaeYtEWEdHh/Vv96xs7tT75ptvWlPqd9xxB771rW9ZU9K7du3q8b2cTu4+Rc3RJjPZOaLtfhsdPXq0x/cy033SpEld16+++mrre5lcR59++imOHDmC7373u4iNje26H9fnuVZ/6NAh7N+/3/q5f/u3f9v1/2PGjOlxvT+c7ueUOB/j9u3bu54HjsIHsnr1aqSkpHRdnz9/PlpaWlBeXj7k4xbxOq15i0TYgQMHrH85vWu74YYbsGnTJisIcrqcAfqzzz5DfX19j+/tvbbMwNnXbWQHRxsz3nvLzc21pr+J6+DEKfs//vGPXfdhoCQGSDs49v5Zff3s3rgO/dFHH1nlYNddd521JHDllVfipz/9KWbMmNHv93UP3GQfg/34hnLc0VieJ/6i4C0SYQwyXHe+9NJLrescyb788sv48MMPrbVrG9eGQ13O1XsNuqSkxFonpylTplj/MomOo+Teo98zzjijqxSMP6v7fRggh5qwZz8ujohZz83Suc2bNw/7cQ3luEW8TsFbJEI4Nf7MM8/gkUcewf333981hc3bqfsom5nVGzduxFVXXRWy38/kLf5Me4r9V7/6lfXvNddc0zUdzf9jsteDDz7YNYLv7Oy0MssZGHmsS5cuxc9+9jOsXLnSmvpnBjib0gyGGebNzc1YsmRJV5Leeeedh7Vr147ocQ3luEW8TsFbZJRwVMssaQa8uro6bN261Rrt/vznP7fWZ20MLt/4xjesDHFmovO+27Zts8qjQunMM8/EV7/6VatpDE8U1q9fj0cffbRr5Eovvvgi/vqv/9oKrMwo5/FyTZkzAhwhszyLgfryyy+3fh5Hu8z05rR075F9b5xtYIY7g+rcuXOt0i6OuJ966qkRP7bBjlvE62KYtRbpgxCJdix3shOluEbLRC0GuEWLFvVIquru448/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"
+            }
+          ]
+        }
+      },
+      {
+        "id": "py-notes",
+        "name": "Notes",
+        "type": "text-editor",
+        "x": 540,
+        "y": 720,
+        "width": 580,
+        "height": 250,
+        "contents": [],
+        "editor": {
+          "name": "notes.txt",
+          "sourceWorkspaceId": null,
+          "sourceFileId": null,
+          "text": "Notes\n\nThis TextEditor is wired into the Python Sandbox as connected text. Its contents appear as texts[0].\n\nChange this note and enable Auto-update to run the notebook again."
+        }
+      },
+      {
+        "id": "py-measurements",
+        "name": "Measurements",
+        "type": "data-table",
+        "x": 1200,
+        "y": 840,
+        "width": 420,
+        "height": 260,
+        "contents": [],
+        "tool": {
+          "kind": "data-table",
+          "columns": [
+            "t",
+            "value"
+          ],
+          "rows": [
+            [
+              "0",
+              "1.0"
+            ],
+            [
+              "1",
+              "2.1"
+            ],
+            [
+              "2",
+              "1.4"
+            ],
+            [
+              "3",
+              "2.6"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "py-samples",
+        "name": "Wave Samples",
+        "type": "data-table",
+        "x": 1960,
+        "y": 0,
+        "width": 520,
+        "height": 560,
+        "contents": [],
+        "tool": {
+          "kind": "data-table",
+          "columns": [
+            "x",
+            "y"
+          ],
+          "rows": [
+            [
+              "-6.2832",
+              "0.0"
+            ],
+            [
+              "-5.6517",
+              "0.2529"
+            ],
+            [
+              "-5.0202",
+              "0.4488"
+            ],
+            [
+              "-4.3888",
+              "0.4908"
+            ],
+            [
+              "-3.7573",
+              "0.3287"
+            ],
+            [
+              "-3.1258",
+              "-0.0099"
+            ],
+            [
+              "-2.4943",
+              "-0.4148"
+            ],
+            [
+              "-1.8629",
+              "-0.7242"
+            ],
+            [
+              "-1.2314",
+              "-0.7839"
+            ],
+            [
+              "-0.5999",
+              "-0.516"
+            ],
+            [
+              "0.0316",
+              "0.0314"
+            ],
+            [
+              "0.663",
+              "0.5573"
+            ],
+            [
+              "1.2945",
+              "0.7923"
+            ],
+            [
+              "1.926",
+              "0.7023"
+            ],
+            [
+              "2.5575",
+              "0.3758"
+            ],
+            [
+              "3.189",
+              "-0.0293"
+            ],
+            [
+              "3.8204",
+              "-0.354"
+            ],
+            [
+              "4.4519",
+              "-0.4955"
+            ],
+            [
+              "5.0834",
+              "-0.4348"
+            ],
+            [
+              "5.7149",
+              "-0.2284"
+            ]
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "py-editor-sandbox",
+        "source": "py-editor",
+        "sourcePort": {
+          "side": "right",
+          "t": 0.4
+        },
+        "target": "py-sandbox",
+        "targetPort": {
+          "side": "left",
+          "t": 0.3
+        }
+      },
+      {
+        "id": "py-notes-sandbox",
+        "source": "py-notes",
+        "sourcePort": {
+          "side": "right",
+          "t": 0.5
+        },
+        "target": "py-sandbox",
+        "targetPort": {
+          "side": "left",
+          "t": 0.6
+        }
+      },
+      {
+        "id": "py-measurements-sandbox",
+        "source": "py-measurements",
+        "sourcePort": {
+          "side": "right",
+          "t": 0.5
+        },
+        "target": "py-sandbox",
+        "targetPort": {
+          "side": "left",
+          "t": 0.8
+        }
+      },
+      {
+        "id": "py-sandbox-samples",
+        "source": "py-sandbox",
+        "sourcePort": {
+          "side": "right",
+          "t": 0.5
+        },
+        "target": "py-samples",
+        "targetPort": {
+          "side": "left",
+          "t": 0.5
+        }
+      }
+    ]
+  }
+}

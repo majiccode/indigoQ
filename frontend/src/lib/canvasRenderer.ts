@@ -68,7 +68,7 @@ export function drawScene(frame: SceneFrame): void {
     }
   });
 
-  frame.workspaces.forEach((workspace) => {
+  workspaceStack(frame.workspaces, frame.selectedId).forEach((workspace) => {
     paintWorkspace(ctx, workspace, frame);
   });
 
@@ -327,18 +327,6 @@ function paintWorkspace(
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
-
-  roundedRectPath(ctx, workspace.x, workspace.y, workspace.width, workspace.height, radius);
-  ctx.strokeStyle = selected ? "rgba(199, 210, 254, 0.95)" : "rgba(129, 140, 248, 0.48)";
-  ctx.lineWidth = screenWidth(selected ? 2 : 1.4, scale);
-  ctx.stroke();
-
-  if (selected) {
-    roundedRectPath(ctx, workspace.x, workspace.y, workspace.width, workspace.height, radius);
-    ctx.strokeStyle = "rgba(129, 140, 248, 0.28)";
-    ctx.lineWidth = screenWidth(7, scale);
-    ctx.stroke();
-  }
 
   paintWorkspaceChrome(ctx, workspace, frame);
   paintWorkspaceBody(ctx, workspace, scale);
@@ -735,13 +723,25 @@ function paintTargetPulse(
 }
 
 
+export function workspaceStack(
+  workspaces: Workspace[],
+  selectedId?: string | null,
+): Workspace[] {
+  if (!selectedId) return workspaces;
+  const index = workspaces.findIndex((workspace) => workspace.id === selectedId);
+  if (index < 0 || index === workspaces.length - 1) return workspaces;
+  return [...workspaces.slice(0, index), ...workspaces.slice(index + 1), workspaces[index]];
+}
+
 export function nearestWorkspaceBorder(
   workspaces: Workspace[],
   point: Point,
   tolerance: number,
+  selectedId?: string | null,
 ): { workspace: Workspace; port: Port; point: Point } | null {
-  for (let index = workspaces.length - 1; index >= 0; index -= 1) {
-    const workspace = workspaces[index];
+  const ordered = workspaceStack(workspaces, selectedId);
+  for (let index = ordered.length - 1; index >= 0; index -= 1) {
+    const workspace = ordered[index];
     const hit = closestBorderPoint(workspace, point);
     if (hit.distance <= tolerance) {
       return { workspace, port: hit.port, point: hit.point };
@@ -750,10 +750,15 @@ export function nearestWorkspaceBorder(
   return null;
 }
 
-export function workspaceAt(workspaces: Workspace[], point: Point): Workspace | null {
-  for (let index = workspaces.length - 1; index >= 0; index -= 1) {
-    if (pointInRect(point, workspaces[index])) {
-      return workspaces[index];
+export function workspaceAt(
+  workspaces: Workspace[],
+  point: Point,
+  selectedId?: string | null,
+): Workspace | null {
+  const ordered = workspaceStack(workspaces, selectedId);
+  for (let index = ordered.length - 1; index >= 0; index -= 1) {
+    if (pointInRect(point, ordered[index])) {
+      return ordered[index];
     }
   }
   return null;

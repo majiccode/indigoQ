@@ -5,8 +5,38 @@ export const STUDIO_NAMES: Record<StudioKind, string> = {
   "audio-lab": "Audio / Signal Lab", "http-client": "HTTP / API Client", transform: "Transform",
   "document-preview": "Document Preview", "ascii-art": "ASCII Art", "ambient-mood": "Ambient Mood", "usb-debug": "USB Debug", diff: "Diff / Compare", "image-studio": "Image Studio",
   sql: "SQL Explorer", "model-bench": "Model Bench", knowledge: "Knowledge Library",
-  timeline: "Timeline / Sequencer", dashboard: "Dashboard", "chart-studio": "Chart Studio", "speech-to-text": "Speech to Text", "text-to-speech": "Text to Speech", "system-monitor": "System Monitor", "electronic-workspace": "Electronic Workshop", "model-workspace": "3D Modeler", "world-workspace": "World Builder",
+  timeline: "Timeline / Sequencer", dashboard: "Dashboard", "chart-studio": "Chart Studio", "speech-to-text": "Speech to Text", "text-to-speech": "Text to Speech", "system-monitor": "System Monitor",   "electronic-workspace": "Electronic Workshop", "model-workspace": "3D Modeler", "world-workspace": "World Builder",
+  "python-sandbox": "Python Sandbox",
 };
+export const PYTHON_SANDBOX_EXAMPLE = `# %% Imports
+import math
+
+print("Python sandbox ready")
+for doc in texts:
+    print("connected text:", doc["name"], len(doc["text"]), "chars")
+for table in tables:
+    print("connected table:", table["name"], len(table["rows"]), "rows")
+
+# %% Compute a damped wave
+x = [(-2 * math.pi) + (4 * math.pi) * i / 199 for i in range(200)]
+y = [math.sin(value) * math.exp(-0.15 * abs(value)) for value in x]
+print(f"min={min(y):.3f} max={max(y):.3f} mean={sum(y) / len(y):.3f}")
+
+result = {"columns": ["x", "y"], "rows": [[round(a, 4), round(b, 4)] for a, b in zip(x[::10], y[::10], strict=False)]}
+
+# %% Plot
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(6, 2.8), dpi=110)
+ax.plot(x, y, color="#c8a4ff", linewidth=2)
+ax.fill_between(x, y, color="#c8a4ff", alpha=0.15)
+ax.set_title("Damped sine")
+ax.grid(alpha=0.25)
+fig.tight_layout()
+`;
+
 export const CONTROL_EXAMPLE = JSON.stringify([
   { name: "amplitude", type: "number", value: 2, min: 0, max: 5, step: 0.01 },
   { name: "frequency", type: "number", value: 1.5, min: 0.1, max: 5, step: 0.01 },
@@ -44,6 +74,7 @@ export function studioDefault(kind: StudioKind): StudioState {
       [0,3,0],[2,0,2],[-2,0,2],[-2,0,-2],[2,0,-2],[0,-1,0]
     ], faces: [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,5,2],[2,5,3],[3,5,4],[4,5,1]] }, null, 2),
     "world-workspace": JSON.stringify({ version: 1, name: "Scene", instances: [] }, null, 2),
+    "python-sandbox": PYTHON_SANDBOX_EXAMPLE,
   };
   return { kind, settings: {}, text: text[kind] ?? "", output: "", table: null, files: [] };
 }

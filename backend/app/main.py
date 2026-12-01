@@ -30,6 +30,7 @@ from .models import (
     WorkspaceTypeRequest,
 )
 from .ollama import router as ollama_router
+from .python_sandbox import router as python_sandbox_router
 from .store import GraphStore
 from .studio import router as studio_router
 from .system import router as system_router
@@ -67,6 +68,7 @@ def create_app(data_file: Path | None = None) -> FastAPI:
     )
     app.include_router(ollama_router)
     app.include_router(studio_router)
+    app.include_router(python_sandbox_router)
     app.include_router(system_router)
 
     @app.exception_handler(ValueError)

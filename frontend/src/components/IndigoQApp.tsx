@@ -7,6 +7,7 @@ import { downloadText } from "@/lib/workspaceData";
 import { exportGraph } from "@/lib/graphApi";
 
 const EXAMPLES = [
+  { file: "python-sandbox", name: "Python Sandbox", description: "Start here: edit a Python notebook, run # %% sections, and see stdout, tables, and matplotlib images. No AI setup needed." },
   { file: "pdf-read-aloud", name: "PDF Read-aloud", description: "Start here: sample PDF → document preview → speech. No AI setup needed." },
   { file: "chart-studio", name: "Chart Studio", description: "Start here: edit a table, explore a chart, and export PNG." },
   { file: "structured-data", name: "Notes to Structured Data", description: "Start here: notes → Ollama → validated JSON → editable records. Sample response included." },
@@ -144,7 +145,7 @@ export default function IndigoQApp() {
       {starterHint && <aside className="starter-hint" aria-label="Getting started"><span>New to indigoQ? Try one useful connection.</span><button disabled={busy} onClick={() => starters.current?.showModal()}>Choose a starter</button><button aria-label="Dismiss getting started" onClick={dismissStarterHint}>×</button></aside>}
       <dialog ref={starters} className="about-dialog starter-dialog" aria-labelledby="starter-title" onKeyDown={(event) => event.stopPropagation()} onClick={(event) => { if (event.target === event.currentTarget && !busy) starters.current?.close(); }}>
         <div className="help-dialog-content"><button className="about-close" disabled={busy} aria-label="Close starter workflows" onClick={() => starters.current?.close()}>×</button><h2 id="starter-title">Make your first connection</h2><p>Choose one task. Each starter includes sample input and a Start here guide.</p>
-          <div className="starter-cards">{EXAMPLES.slice(0, 3).map((example, i) => <article key={example.file}><span className="tool-badge">{i === 2 ? "Sample output included · Ollama optional to explore" : "No AI setup"}</span><h3>{example.name}</h3><p>{example.description.replace("Start here: ", "")}</p><button disabled={!ready || busy} onClick={() => void loadExample(example)}>Load {example.name}</button></article>)}</div>
+          <div className="starter-cards">{EXAMPLES.slice(0, 3).map((example) => <article key={example.file}><span className="tool-badge">{example.file === "structured-data" ? "Sample output included · Ollama optional to explore" : "No AI setup"}</span><h3>{example.name}</h3><p>{example.description.replace("Start here: ", "")}</p><button disabled={!ready || busy} onClick={() => void loadExample(example)}>Load {example.name}</button></article>)}</div>
           <p>Loading replaces your current canvas. Save it first if you want to keep it.</p><button disabled={!ready || busy} onClick={() => void run(async () => { if (!board.current) return; const graph = await exportGraph(await board.current.snapshot()); downloadText("indigoq-before-starter.json", serializeGraph(graph), "application/json"); setMessage("Current graph saved. Choose a starter when ready."); })}>Save current graph first</button>
           {busy && <p role="status">Loading…</p>}{error && message && <p role="alert" className="tool-error">{message}</p>}
           <p>Open workspaces with the magnifying glass. Connections show where data comes from; Run, Import, and Publish produce results explicitly.</p>

@@ -24,6 +24,14 @@ def data_directory() -> Path:
 
 
 def main() -> None:
+    job = os.environ.get("INDIGOQ_SANDBOX_JOB")
+    if job:
+        from app import sandbox_runner
+
+        sys.argv = ["sandbox_runner", job]
+        sandbox_runner.main()
+        return
+
     parser = argparse.ArgumentParser(description="indigoQ local application server")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8787, help="Use 0 for an available port")

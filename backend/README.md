@@ -16,10 +16,18 @@ uv run uvicorn app.main:app --reload --port 8787
 - `PUT /api/workspaces/{id}/tool`: save tool settings, drafts, and published outputs.
 
 The schema includes `ascii-art`, `ambient-mood`, `usb-debug`,
-`electronic-workspace`, `model-workspace`, and `world-workspace`. They use the
-shared studio state: `kind`, `settings`, `text`, `output`, optional `table`, and
-`files`. Circuit/model/scene drafts live in `text`; explicit exports publish
-snapshots in `output` and `files`.
+`electronic-workspace`, `model-workspace`, `world-workspace`, and
+`python-sandbox`. They use the shared studio state: `kind`, `settings`, `text`,
+`output`, optional `table`, and `files`. Circuit/model/scene drafts live in
+`text`; explicit exports publish snapshots in `output` and `files`. Python
+Sandbox code and section results live in `text` and `settings.results`; captured
+images are stored in `files`.
+
+`POST /api/studio/python` runs code in a separate process with a temporary
+working directory, CPU/time/size limits, and audit-hook blocks for network,
+subprocess, and out-of-workdir writes. It captures stdout, stderr, tables, and
+matplotlib/PIL images per `# %%` section. Packages include numpy, matplotlib,
+and Pillow.
 
 Image conversion, mood analysis, circuit editing, 3D rendering, and WebUSB run in
 the browser. USB device handles and animation sessions are not stored in graph

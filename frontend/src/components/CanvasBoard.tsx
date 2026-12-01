@@ -17,6 +17,7 @@ import {
   drawScene,
   nearestWorkspaceBorder,
   workspaceAt,
+  workspaceStack,
 } from "@/lib/canvasRenderer";
 import {
   MAX_SCALE,
@@ -421,7 +422,7 @@ export default function CanvasBoard({
         currentTarget: canvas,
       });
       const world = screenToWorld(viewportRef.current, screen);
-      const workspace = workspaceAt(graphRef.current.workspaces, world);
+      const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
       dragOverRef.current = workspace ? workspace.id : null;
       canvas.style.cursor = workspace ? "copy" : "no-drop";
     },
@@ -450,7 +451,7 @@ export default function CanvasBoard({
         currentTarget: canvas,
       });
       const world = screenToWorld(viewportRef.current, screen);
-      const workspace = workspaceAt(graphRef.current.workspaces, world);
+      const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
       if (!workspace) return;
 
       const targetId = workspace.id;
@@ -600,7 +601,8 @@ export default function CanvasBoard({
       // Let an interactive workspace scroll its own grid/viewer, and let the
       // type-chooser dropdown scroll its own list without zooming the canvas.
       if (!event.ctrlKey && !event.metaKey && event.target instanceof Element &&
-          (event.target.closest('.graph-workspace-content[data-detail="interactive"]') ||
+          ((event.target.closest('.graph-workspace-content[data-detail="interactive"]') &&
+            !event.target.closest('.graph-workspace-header')) ||
            event.target.closest('.workspace-type-float'))) return;
       event.preventDefault();
       if (renamingRef.current) cancelRename();
@@ -631,7 +633,7 @@ export default function CanvasBoard({
           ? fullscreenViewportRef.current
           : viewportRef.current;
       const overEmptyCanvas = event.target === canvas &&
-        !workspaceAt(graphRef.current.workspaces, screenToWorld(viewport, screen));
+        !workspaceAt(graphRef.current.workspaces, screenToWorld(viewport, screen), selectedRef.current);
       if (overEmptyCanvas) {
         zoomBy(Math.exp(-deltaY * 0.0018), screen);
         return;
@@ -919,7 +921,7 @@ export default function CanvasBoard({
         return;
       }
 
-      const workspace = workspaceAt(graphRef.current.workspaces, world);
+      const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
       if (event.button === 2) {
         event.preventDefault();
         if (workspace) return;
@@ -937,7 +939,7 @@ export default function CanvasBoard({
         router.push(`/workspace?id=${encodeURIComponent(workspace.id)}`);
         return;
       }
-      const resize = workspaceResizeAt(graphRef.current.workspaces, world, viewport.scale);
+      const resize = workspaceResizeAt(workspaceStack(graphRef.current.workspaces, selectedRef.current), world, viewport.scale);
       if (resize) {
         const { workspace, corner } = resize;
         selectWorkspace(workspace.id);
@@ -962,6 +964,7 @@ export default function CanvasBoard({
         graphRef.current.workspaces,
         world,
         PORT_HIT_PX / viewport.scale,
+        selectedRef.current,
       );
       if (border) {
         selectWorkspace(border.workspace.id);
@@ -1105,7 +1108,7 @@ export default function CanvasBoard({
       }
 
       const resize = !spaceRef.current
-        ? workspaceResizeAt(graphRef.current.workspaces, world, viewport.scale) : null;
+        ? workspaceResizeAt(workspaceStack(graphRef.current.workspaces, selectedRef.current), world, viewport.scale) : null;
       if (resize) {
         hoverRef.current = {
           workspaceId: resize.workspace.id,
@@ -1120,6 +1123,7 @@ export default function CanvasBoard({
         graphRef.current.workspaces,
         world,
         PORT_HIT_PX / viewport.scale,
+        selectedRef.current,
       );
       hoverRef.current = border
         ? {
@@ -1132,7 +1136,7 @@ export default function CanvasBoard({
           }
         : EMPTY_HOVER;
 
-      const workspace = workspaceAt(graphRef.current.workspaces, world);
+      const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
       if (workspace && !spaceRef.current && pointInWorkspaceMagnify(workspace, world, viewport.scale)) {
         canvas.style.cursor = "pointer";
       } else if (border) {
@@ -1275,7 +1279,7 @@ export default function CanvasBoard({
     (event: ReactMouseEvent<HTMLCanvasElement>) => {
       const screen = screenPointFromEvent(event);
       const world = screenToWorld(viewportRef.current, screen);
-      const workspace = workspaceAt(graphRef.current.workspaces, world);
+      const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
       if (!workspace) return;
       if (pointInHeader(workspace, world)) {
         selectWorkspace(workspace.id);
@@ -1364,6 +1368,7 @@ export default function CanvasBoard({
           <GraphWorkspace
             key={`${graphEpoch}:${workspace.id}`}
             workspace={workspace}
+            selected={selectedWorkspaceId === workspace.id}
             graphRef={graphRef}
             viewportRef={viewportRef}
             onDrop={async (event) => {
@@ -1393,8 +1398,11 @@ export default function CanvasBoard({
             }}
             onPointerDown={(event) => {
               selectWorkspace(workspace.id);
+              // Header is DOM-painted for stacking; forward its pointer gestures
+              // to the canvas so dragging, resizing and magnify still work.
+              const header = (event.target as HTMLElement).closest(".graph-workspace-header");
               // Preserve canvas panning over child components.
-              if (spaceRef.current || event.button === 1 || (event.button === 0 && event.metaKey)) {
+              if (header || spaceRef.current || event.button === 1 || (event.button === 0 && event.metaKey)) {
                 canvasRef.current?.dispatchEvent(new PointerEvent("pointerdown", {
                   bubbles: true, clientX: event.clientX, clientY: event.clientY,
                   button: event.button, pointerId: event.pointerId, metaKey: event.metaKey,
@@ -1405,6 +1413,10 @@ export default function CanvasBoard({
             onOpen={() => {
               writeLocalViewport(viewportRef.current);
               router.push(`/workspace?id=${encodeURIComponent(workspace.id)}`);
+            }}
+            onRename={() => {
+              selectWorkspace(workspace.id);
+              openRename(workspace);
             }}
           >
             <WorkspaceContent
