@@ -17,7 +17,7 @@ persisted locally and to a small FastAPI service.
 **New: Signal Loom + Time Machine.** Map live values into light, sound, and motion;
 record experiments, bookmark moments, and replay them through your canvas. Try
 **Examples → Aurora Instrument** or **Thermal Detective** with included recordings
-and no hardware or AI setup. See [v0.1.14 release notes](docs/releases/v0.1.14.md).
+and no hardware or AI setup. See [v0.1.15 release notes](docs/releases/v0.1.15.md).
 
 **New here?** Open **Graph files → Examples** and try **PDF Read-aloud**,
 **Chart Studio**, or **Notes to Structured Data**. Each includes sample input and
