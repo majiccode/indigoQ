@@ -172,6 +172,7 @@ interface CanvasBoardProps {
 export interface CanvasBoardHandle {
   snapshot: () => Promise<Graph>;
   load: (graph: Graph) => Promise<void>;
+  addWorkspace: (type: string) => void;
 }
 
 export default function CanvasBoard({
@@ -187,6 +188,8 @@ export default function CanvasBoard({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [choosingType, setChoosingType] = useState(false);
   const [typeQuery, setTypeQuery] = useState("");
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const [contextMenuQuery, setContextMenuQuery] = useState("");
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
   const [graphEpoch, setGraphEpoch] = useState(0);
   const [, setDragTick] = useState(0);
@@ -281,6 +284,25 @@ export default function CanvasBoard({
     selectedRef.current = id;
     setSelectedWorkspaceId(id);
   }, []);
+
+  const createWorkspaceAt = useCallback((type: string | null, world: Point, size?: { width: number; height: number }) => {
+    const workspace: Workspace = {
+      id: createId("ws"),
+      name: nextWorkspaceName(graphRef.current.workspaces),
+      x: world.x,
+      y: world.y,
+      width: size?.width ?? MIN_WORKSPACE_WIDTH,
+      height: size?.height ?? MIN_WORKSPACE_HEIGHT,
+      type,
+      contents: [],
+    };
+    writeCleared(false);
+    commitGraph({
+      ...graphRef.current,
+      workspaces: [...graphRef.current.workspaces, workspace],
+    });
+    selectWorkspace(workspace.id);
+  }, [commitGraph, selectWorkspace]);
 
   const deleteWire = useCallback((id: string) => {
     commitGraph({
@@ -396,7 +418,14 @@ export default function CanvasBoard({
         setSync("saved");
       });
     },
-  }), [cancelRename, fitView]);
+    addWorkspace: (type) => {
+      const canvas = canvasRef.current;
+      const { width, height } = sizeRef.current;
+      const center = canvas ? { x: canvas.getBoundingClientRect().width / 2, y: canvas.getBoundingClientRect().height / 2 } : { x: width / 2, y: height / 2 };
+      const world = screenToWorld(viewportRef.current, center);
+      createWorkspaceAt(type, world, { width: 420, height: 300 });
+    },
+  }), [cancelRename, createWorkspaceAt, fitView]);
 
   const zoomBy = useCallback((factor: number, anchor?: Point) => {
     const { width, height } = sizeRef.current;
@@ -694,6 +723,10 @@ export default function CanvasBoard({
 
     const handleContextMenu = (event: Event) => {
       event.preventDefault();
+      const mouseEvent = event as MouseEvent;
+      const canvas = event.currentTarget as HTMLCanvasElement;
+      const rect = canvas.getBoundingClientRect();
+      setContextMenu({ x: mouseEvent.clientX - rect.left, y: mouseEvent.clientY - rect.top });
     };
 
     const wheelTarget: HTMLElement = stageRef.current ?? canvas;
@@ -958,13 +991,18 @@ export default function CanvasBoard({
       }
 
       const workspace = workspaceAt(graphRef.current.workspaces, world, selectedRef.current);
-      if (event.button === 2) {
+      if (event.button === 0 && event.shiftKey) {
         event.preventDefault();
         if (workspace) return;
         selectWorkspace(null);
         canvas.setPointerCapture(event.pointerId);
         modeRef.current = { kind: "create", start: world, current: world };
         canvas.style.cursor = "crosshair";
+        return;
+      }
+
+      if (event.button === 2) {
+        event.preventDefault();
         return;
       }
 
@@ -1414,6 +1452,12 @@ export default function CanvasBoard({
     .sort((a, b) => a.name.localeCompare(b.name))
     .filter((type) => !normalizedTypeQuery || `${type.name} ${type.type} ${type.description}`.toLowerCase().includes(normalizedTypeQuery));
 
+  const normalizedContextMenuQuery = contextMenuQuery.trim().toLowerCase();
+  const visibleContextMenuTypes = getWorkspaceTypes()
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .filter((type) => !normalizedContextMenuQuery || `${type.name} ${type.type} ${type.description}`.toLowerCase().includes(normalizedContextMenuQuery));
+
   // Position the type-chooser float above the selected workspace (screen-space, not zoom-scaled).
   // Reads viewportRef during render to position an overlay; kept in sync via pan/zoom re-renders.
   // eslint-disable-next-line react-hooks/refs
@@ -1421,12 +1465,12 @@ export default function CanvasBoard({
   const floatAnchor: { x: number; y: number } | null = screenPos;
 
   return (
-    <div className="stage" ref={stageRef} onContextMenu={(event) => event.preventDefault()}>
+    <div className="stage" ref={stageRef} onContextMenu={(event) => event.preventDefault()} onClick={() => { setContextMenu(null); }}>
       <canvas
         ref={canvasRef}
         className="canvas-surface"
         role="application"
-        aria-label="indigoQ infinite workspace canvas. Left-drag empty space to pan, right-drag empty space to draw a workspace, drag from a border to connect workspaces."
+        aria-label="indigoQ infinite workspace canvas. Left-drag empty space to pan, shift-drag empty space to draw a workspace, drag from a border to connect workspaces."
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -1437,6 +1481,51 @@ export default function CanvasBoard({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       />
+      {contextMenu && (
+        <div
+          className="workspace-context-menu"
+          style={{ position: "absolute", left: contextMenu.x, top: contextMenu.y, zIndex: 50 }}
+          role="menu"
+          aria-label="Add workspace"
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={() => setContextMenu(null)}
+        >
+          <input
+            className="workspace-add-search"
+            aria-label="Search workspace types"
+            placeholder="Search types…"
+            value={contextMenuQuery}
+            autoFocus
+            onChange={(event) => setContextMenuQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setContextMenuQuery("");
+                setContextMenu(null);
+              }
+            }}
+          />
+          {visibleContextMenuTypes.map((type) => (
+            <button
+              key={type.type}
+              type="button"
+              role="menuitem"
+              className="workspace-add-item"
+              onClick={() => {
+                setContextMenu(null);
+                setContextMenuQuery("");
+                const world = screenToWorld(viewportRef.current, contextMenu);
+                createWorkspaceAt(type.type, world);
+              }}
+            >
+              <strong>{type.name}</strong>
+              <small>{type.description}</small>
+            </button>
+          ))}
+          {!visibleContextMenuTypes.length && (
+            <small className="workspace-add-empty">No types match “{contextMenuQuery.trim()}”.</small>
+          )}
+        </div>
+      )}
       <div className="workspace-layer">
         {graph.workspaces.map((workspace) => (
           <GraphWorkspace
@@ -1594,7 +1683,7 @@ export default function CanvasBoard({
               </svg>
             </div>
             <h2>Create your first workspace</h2>
-            <p>Click and drag anywhere on the canvas to draw an isolated workspace.</p>
+            <p>Shift-drag anywhere on the canvas to draw an isolated workspace.</p>
             <p className="foot">Then drag from a workspace border to wire it to another.</p>
           </div>
         </div>
@@ -1740,7 +1829,7 @@ export default function CanvasBoard({
       </dialog>
 
       <p className="sr-only">
-        Left-drag empty canvas to pan, or right-drag to create isolated workspaces. Drag from a workspace border to create a
+        Left-drag empty canvas to pan, or shift-drag empty canvas to create isolated workspaces. Drag from a workspace border to create a
         dataflow wire. Drag the workspace header to move it, or a corner to resize it.
         Double-click the body to open a workspace. Double-click the header to rename it. Drag a
         corner to resize. Hover a wire to reveal its delete button and click it to remove the wire.

@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import CanvasBoard, { type CanvasBoardHandle } from "./CanvasBoard";
+import LeftToolbar from "./LeftToolbar";
 import { parseGraphFile, serializeGraph } from "@/lib/graphFile";
 import { downloadText } from "@/lib/workspaceData";
 import { exportGraph } from "@/lib/graphApi";
@@ -196,7 +197,16 @@ export default function IndigoQApp() {
         </div>
       </dialog>
       {(message || busy) && <div className={`graph-file-message${error ? " is-error" : ""}`} role={error ? "alert" : "status"}><span>{busy ? "Working…" : message}</span>{!busy && <button aria-label="Dismiss message" onClick={() => setMessage("")}>×</button>}</div>}
-      <CanvasBoard ref={board} onReady={onReady} />
+      <div className="app-body">
+        <LeftToolbar
+          disabled={!ready || busy}
+          onCreate={(type) => {
+            if (!board.current) return;
+            board.current.addWorkspace(type);
+          }}
+        />
+        <CanvasBoard ref={board} onReady={onReady} />
+      </div>
     </div>
   );
 }

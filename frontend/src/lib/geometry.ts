@@ -10,7 +10,7 @@ import type {
 export const TAU = Math.PI * 2;
 export const BASE_GRID = 28;
 export const HEADER_HEIGHT = 56;
-export const CORNER_RADIUS = 16;
+export const CORNER_RADIUS = 6;
 export const MIN_WORKSPACE_WIDTH = 220;
 export const MIN_WORKSPACE_HEIGHT = 140;
 export const MIN_SCALE = 0.15;
