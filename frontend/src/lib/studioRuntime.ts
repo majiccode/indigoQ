@@ -5,7 +5,7 @@ import type { ControlValue } from "./studio";
 import { incoming, workspaceControls } from "./studio";
 import type { Graph, TableState } from "./types";
 
-export interface LiveOutput { controls?: Record<string, ControlValue>; text?: string; table?: TableState; speech?: { session: string; text: string; interim?: string }; generation?: { session: string; streaming: boolean } }
+export interface LiveOutput { controls?: Record<string, ControlValue>; text?: string; table?: TableState; clock?: number; speech?: { session: string; text: string; interim?: string }; generation?: { session: string; streaming: boolean } }
 const values = new Map<string, LiveOutput>();
 const listeners = new Set<() => void>();
 let revision = 0;

@@ -8,6 +8,41 @@ async function loadExample(request: APIRequestContext, name: string) {
   expect(response.ok()).toBeTruthy();
 }
 
+test("State Store holds heat conditions, latches outputs, and reloads paused", async ({ page, request }) => {
+  await loadExample(request, "state-store");
+  await page.goto("/");
+  const store = page.locator('[data-workspace-id="store-machine"]');
+  const dashboard = page.locator('[data-workspace-id="store-dashboard"]');
+  const temperature = page.locator('[data-workspace-id="store-sensors"]').getByRole("slider", { name: "temperature", exact: true });
+  const current = (name: string) => store.locator('.state-store-nodes button[aria-pressed="true"]').filter({ hasText: new RegExp(`^●\\s+${name}`) });
+  await expect(store.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  await temperature.fill("55");
+  await page.waitForTimeout(1200);
+  await expect(current("normal")).toHaveCount(1);
+  await store.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(current("warning")).toHaveCount(1);
+  await temperature.fill("75");
+  await expect(current("alarm")).toHaveCount(1);
+  await temperature.fill("60");
+  await page.waitForTimeout(1200);
+  await expect(current("alarm")).toHaveCount(1);
+  await expect(dashboard.locator('.dashboard-metrics > div').filter({ has: page.getByText("fan", { exact: true }) })).toContainText("1");
+  await store.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect.poll(async () => {
+    const graph = await (await request.get("/api/graph")).json();
+    return JSON.parse(graph.workspaces.find((w: { id: string }) => w.id === "store-machine").tool.output).state;
+  }).toBe("alarm");
+  await page.reload();
+  await expect(store.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  await expect(current("alarm")).toHaveCount(1);
+  await temperature.fill("25");
+  await store.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(current("normal")).toHaveCount(1);
+  await store.getByRole("button", { name: "Reset state", exact: true }).click();
+  await expect(store.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  await expect(store.locator(".tool-error")).toHaveCount(0);
+});
+
 test("live translator submits fresh speech turns and speaks streamed sentences before completion", async ({ page, request }) => {
   await loadExample(request, "live-translator");
   const saved = await (await request.get("/api/graph")).json();

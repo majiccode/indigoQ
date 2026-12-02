@@ -64,7 +64,7 @@ export default function TimeMachineWorkspace(props: TypedWorkspaceProps) {
   const publish = (value: number) => {
     cursor.current = value; setTime(value); active.current = true;
     const selected = frameAt(recordingRef.current, value);
-    publishLive(props.workspace.id, selected ? { text: selected.text, table: selected.table ?? { kind: "data-table", columns: [], rows: [] }, controls: selected.controls } : { text: "", table: { kind: "data-table", columns: [], rows: [] }, controls: {} });
+    publishLive(props.workspace.id, selected ? { text: selected.text, table: selected.table ?? { kind: "data-table", columns: [], rows: [] }, controls: selected.controls, clock: value } : { text: "", table: { kind: "data-table", columns: [], rows: [] }, controls: {}, clock: value });
   };
   const publishRef = useRef(publish);
   useEffect(() => { publishRef.current = publish; });

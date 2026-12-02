@@ -62,6 +62,64 @@ Run and Stop generation are separate buttons to avoid accidental cancellation.
 Stalled requests report an error after 3 minutes waiting for first data or 90
 seconds between stream updates. Thinking tokens are status only, never spoken.
 
+## State Store
+
+**StateStoreWorkspace** (`state-store`, displayed as **State Store**) gives a
+workflow named states and conditional transitions. Load **Examples → Greenhouse
+Guardian**, click **Start**, and raise the sensor temperature to watch a normal /
+warning / alarm controller change its fan and alarm outputs.
+
+Connect controls, a table (latest row), or JSON/text and select a source. Each
+state has a unique identifier, hex color, and scalar output controls. Click a
+state card to enter it manually. **Edit state machine** accepts JSON:
+
+```json
+{
+  "initial": "idle",
+  "states": [
+    { "name": "idle", "color": "#65c9a5", "outputs": { "enabled": false } },
+    { "name": "active", "color": "#c8a4ff", "outputs": { "enabled": true } }
+  ],
+  "transitions": [
+    { "from": "idle", "to": "active", "after": 0, "hold": 1,
+      "conditions": [{ "input": "temperature", "op": ">=", "value": 50 }] },
+    { "from": "active", "to": "idle", "after": 5, "hold": 0, "conditions": [] }
+  ]
+}
+```
+
+Rules run in listed priority order, at most one transition per 100 ms evaluation.
+Conditions are ANDed; operators are `==`, `!=`, `>`, `>=`, `<`, `<=`. Equality is
+typed; numeric comparisons require numbers. Missing inputs never match, even
+`!=`. Table strings are converted to numbers/booleans when possible; blank cells
+remove a same-named input. Table values override controls, then JSON values.
+
+`after` is minimum seconds since entering a state; `hold` is continuous seconds
+with all conditions true. Both must be satisfied. Empty conditions give timer-only
+rules. Maximums: 32 states, 100 rules, 16 conditions per rule, and 86,400-second
+durations. Applying definitions resets the state and pauses evaluation.
+
+Outputs are the active state's controls plus `state`, `stateIndex`, `color`,
+`elapsed`, and `transitionCount`. Those five names are reserved. Leaving a state
+releases controls unique to it. Connect to Signal Loom, Shared Controls,
+Simulation, Audio Lab, Playground, Dashboard, or Time Machine. The history table
+publishes the last 200 transitions and can be downloaded as CSV.
+
+**Session elapsed time** advances only while running. **Source / replay time**
+uses Time Machine's live playhead or a numeric column/control (default `time`).
+Pausing replay freezes timed rules; rewinding resets to the initial state and
+clears history. Seek jumps evaluate only sampled moments, not skipped history.
+For reproducible playback, reset at the beginning and play forward. Changing
+source/clock settings requires Pause; reset after switching clock domains.
+
+**Pause** preserves current outputs. **Evaluate once** checks current inputs
+without advancing a session clock. **Reset state** pauses and restores the initial
+state. The graph saves current state, outputs, elapsed time, and history; pending
+condition holds reset on reload. **Start** is always explicit after loading. Header
+Auto-update freezes automatic evaluation when disabled. Keep connected live tools
+mounted on the canvas. Live output is immediate; saved snapshots update at most
+once per second and on transitions, pause, reset, and canvas export.
+
 ## Signal Loom
 
 Load **Examples → Aurora Instrument** for a gesture-to-light-and-sound canvas,

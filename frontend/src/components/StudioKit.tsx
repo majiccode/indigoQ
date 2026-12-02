@@ -23,7 +23,7 @@ export function useStudio(props: TypedWorkspaceProps, kind: StudioKind) {
     finally { setBusy(false); }
   };
   const sources = incoming(props.graph, props.workspace.id).map((source) => {
-    if (props.workspace.autoUpdate !== false && (source.tool?.kind === "time-machine" || source.tool?.kind === "signal-loom")) {
+    if (props.workspace.autoUpdate !== false && (source.tool?.kind === "time-machine" || source.tool?.kind === "signal-loom" || source.tool?.kind === "state-store")) {
       const live = liveOutput(source.id);
       if (live) return { ...source, tool: { ...source.tool, output: live.text ?? source.tool.output, table: live.table ?? source.tool.table } };
     }

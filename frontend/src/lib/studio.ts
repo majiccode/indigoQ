@@ -1,4 +1,5 @@
 import type { Graph, StudioKind, StudioState, Workspace } from "./types";
+import { STORE_DEFAULT } from "./stateStore";
 
 export const STUDIO_NAMES: Record<StudioKind, string> = {
   controls: "Shared Controls", simulation: "Simulation Lab", playground: "HTML Playground",
@@ -9,6 +10,7 @@ export const STUDIO_NAMES: Record<StudioKind, string> = {
   "ocr": "OCR / Document Extractor",
   "python-sandbox": "Python Sandbox",
   "signal-loom": "Signal Loom", "time-machine": "Time Machine",
+  "state-store": "State Store",
 };
 export const PYTHON_SANDBOX_EXAMPLE = `# %% Imports
 import math
@@ -56,6 +58,7 @@ function frame(t){let x=300+Math.sin((t-start)/1000*controls.frequency)*controls
 
 export function studioDefault(kind: StudioKind): StudioState {
   const text: Partial<Record<StudioKind, string>> = {
+    "state-store": JSON.stringify(STORE_DEFAULT, null, 2),
     controls: CONTROL_EXAMPLE, playground: PLAYGROUND_EXAMPLE,
     timeline: '[{"name":"amplitude","from":0,"to":4},{"name":"frequency","from":0.5,"to":3}]',
     transform: '{"name":"{{name}}","value":"{{value}}"}',
@@ -119,7 +122,7 @@ export function workspaceControls(workspace: Workspace): Record<string, ControlV
   const tool = workspace.tool;
   try {
     if (tool?.kind === "controls") return Object.fromEntries(parseControls(tool.text).map((item) => [item.name, item.value]));
-    if (tool?.kind === "timeline" || tool?.kind === "ambient-mood" || tool?.kind === "signal-loom" || tool?.kind === "time-machine") {
+    if (tool?.kind === "timeline" || tool?.kind === "ambient-mood" || tool?.kind === "signal-loom" || tool?.kind === "time-machine" || tool?.kind === "state-store") {
       const data: unknown = JSON.parse(tool.kind === "time-machine" ? String(tool.settings.controls ?? "{}") : tool.output || "{}");
       if (data && typeof data === "object" && !Array.isArray(data)) return Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value)))) as Record<string, ControlValue>;
     }

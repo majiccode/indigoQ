@@ -1,0 +1,36 @@
+{
+  "format": "indigoq", "version": 1,
+  "graph": {
+    "workspaces": [
+      {
+        "id": "store-guide", "name": "Start here — Greenhouse Guardian", "type": "text-editor",
+        "x": 0, "y": 0, "width": 440, "height": 580, "contents": [],
+        "editor": { "name": "README.txt", "sourceWorkspaceId": null, "sourceFileId": null, "text": "GREENHOUSE GUARDIAN / STATE STORE\n\nA small controller with memory. No hardware or AI needed.\n\n1. Click Start in Greenhouse State Store. It loads paused.\n2. Move temperature in Greenhouse Sensors to 55. After one continuous second, normal → warning. Fan output rises to 0.7.\n3. Move temperature to 75. After one second, warning → alarm. The alarm latches even if temperature drops to 60.\n4. Cool below 45 for two seconds to return from alarm to normal. Fan and alarm outputs change together.\n5. Click a state to enter it manually. Pause freezes evaluation; Reset state returns to normal and pauses.\n\nState Dashboard displays named state outputs and transition history. The fan output can feed Signal Loom, Audio Lab, or your own HTML Playground.\n\nOpen Edit state machine to change outputs or rules as JSON. Rules are checked top-to-bottom, one transition per evaluation. Conditions are ANDed; hold means they must remain true continuously. after means time since state entry. An empty conditions array makes a timer-only transition. Applying a machine resets state and pauses.\n\nREPLAY\nConnect Time Machine → State Store and select it as source. Choose Source / replay time for timing tied to its playhead; rewinding resets the machine. Start State Store, reset at the recording start, then play the tape. Jumping forward evaluates only that moment; it does not reconstruct skipped transitions.\n\nSave JSON keeps definitions, current state, outputs, and up to 200 history entries. Running never auto-starts on load. Keep the canvas open for connected live tools." }
+      },
+      {
+        "id": "store-sensors", "name": "Greenhouse Sensors", "type": "controls",
+        "x": 0, "y": 660, "width": 440, "height": 340, "contents": [],
+        "tool": { "kind": "controls", "settings": {}, "text": "[{\"name\":\"temperature\",\"type\":\"number\",\"value\":25,\"min\":20,\"max\":90,\"step\":1}]", "output": "{\"temperature\":25}" }
+      },
+      {
+        "id": "store-machine", "name": "Greenhouse State Store", "type": "state-store", "autoUpdate": true,
+        "x": 520, "y": 0, "width": 650, "height": 820, "contents": [],
+        "tool": {
+          "kind": "state-store", "settings": { "sourceId": "store-sensors", "clock": "session" },
+          "text": "{\"initial\":\"normal\",\"states\":[{\"name\":\"normal\",\"color\":\"#65c9a5\",\"outputs\":{\"alarm\":false,\"fan\":0.2}},{\"name\":\"warning\",\"color\":\"#facc15\",\"outputs\":{\"alarm\":false,\"fan\":0.7}},{\"name\":\"alarm\",\"color\":\"#fb7185\",\"outputs\":{\"alarm\":true,\"fan\":1}}],\"transitions\":[{\"from\":\"normal\",\"to\":\"warning\",\"after\":0,\"hold\":1,\"conditions\":[{\"input\":\"temperature\",\"op\":\">=\",\"value\":50}]},{\"from\":\"warning\",\"to\":\"alarm\",\"after\":0,\"hold\":1,\"conditions\":[{\"input\":\"temperature\",\"op\":\">=\",\"value\":70}]},{\"from\":\"warning\",\"to\":\"normal\",\"after\":0,\"hold\":1,\"conditions\":[{\"input\":\"temperature\",\"op\":\"<\",\"value\":45}]},{\"from\":\"alarm\",\"to\":\"normal\",\"after\":0,\"hold\":2,\"conditions\":[{\"input\":\"temperature\",\"op\":\"<\",\"value\":45}]}]}",
+          "output": "{\"alarm\":false,\"fan\":0.2,\"state\":\"normal\",\"stateIndex\":0,\"color\":\"#65c9a5\",\"elapsed\":0,\"transitionCount\":0}",
+          "table": { "kind": "data-table", "columns": ["time", "from", "to", "reason"], "rows": [] }
+        }
+      },
+      {
+        "id": "store-dashboard", "name": "State Dashboard", "type": "dashboard", "autoUpdate": true,
+        "x": 1250, "y": 0, "width": 700, "height": 700, "contents": [],
+        "tool": { "kind": "dashboard", "settings": {}, "text": "Greenhouse Guardian — live state & transition history", "output": "" }
+      }
+    ],
+    "wires": [
+      { "id": "store-input", "source": "store-sensors", "sourcePort": { "side": "right", "t": 0.4 }, "target": "store-machine", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "store-output", "source": "store-machine", "sourcePort": { "side": "right", "t": 0.5 }, "target": "store-dashboard", "targetPort": { "side": "left", "t": 0.5 } }
+    ]
+  }
+}

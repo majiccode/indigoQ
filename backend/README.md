@@ -9,6 +9,11 @@ uv run uvicorn app.main:app --reload --port 8787
 
 ## Graph and tool API
 
+`state-store` uses shared studio state: machine definitions in `text`, current
+control values in `output`, the last 200 transitions in `table`, and a paused
+runtime snapshot in `settings.snapshot`. Evaluation runs in the browser and never
+starts automatically on graph load.
+
 Ollama saved state accepts `think` (default false); generation requests optionally
 forward it to the local model server. Generation uses a 10-minute keep-alive and
 unbuffered NDJSON with no-cache headers. Voice-follow sessions and streamed answer

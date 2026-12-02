@@ -34,6 +34,58 @@ const { cExp, cMul, compileComplexExpression, complex, evaluateLinearAlgebra, fo
 const { speechResults, appendSpeech } = load("speech");
 const { transformInput } = load("transform");
 const { autoUpdateEnabled, incomingSnapshot } = load("autoUpdate");
+const { STORE_DEFAULT, parseStateMachine, storeInputs, conditionMatches, startStore, stepStore, enterStore, storeOutput, storeHistory } = load("stateStore");
+
+test("State Store holds conditions continuously, prioritizes rules, and releases state controls", () => {
+  const machine = parseStateMachine(studioDefault("state-store").text);
+  let state = startStore(machine);
+  state = stepStore(machine, state, { temperature: 55 }, 0);
+  state = stepStore(machine, state, { temperature: 40 }, 0.8);
+  state = stepStore(machine, state, { temperature: 55 }, 1);
+  state = stepStore(machine, state, { temperature: 55 }, 1.9);
+  assert.equal(state.current, "normal");
+  state = stepStore(machine, state, { temperature: 55 }, 2);
+  assert.equal(state.current, "warning");
+  state = stepStore(machine, state, { temperature: 75 }, 3);
+  state = stepStore(machine, state, { temperature: 75 }, 4);
+  assert.equal(state.current, "alarm");
+  assert.equal(storeOutput(machine, state).alarm, true);
+  state = stepStore(machine, state, { temperature: 40 }, 5);
+  state = stepStore(machine, state, { temperature: 40 }, 7);
+  assert.equal(state.current, "normal");
+  assert.equal(state.count, 3);
+  assert.deepEqual(storeHistory(state).rows[2], ["7.000", "alarm", "normal", "Rule 4"]);
+  assert.equal(stepStore(machine, state, {}, 1).current, "normal");
+  assert.equal(stepStore(machine, state, {}, 1).count, 0);
+  const source = { id: "store", tool: { kind: "state-store", output: JSON.stringify(storeOutput(machine, state)) } };
+  assert.equal(savedControls({ workspaces: [source], wires: [{ source: "store", target: "consumer" }] }, "consumer").alarm, false);
+  const exclusive = { ...machine, states: machine.states.map((s, i) => ({ ...s, outputs: i === 0 ? { onlyHere: true } : {} })) };
+  assert.equal(storeOutput(exclusive, enterStore(state, "warning", "Manual")).onlyHere, undefined);
+});
+
+test("State Store combines typed inputs and runs bounded timer transitions", () => {
+  const machine = { initial: "idle", states: [{ name: "idle", color: "#123456", outputs: {} }, { name: "done", color: "#abcdef", outputs: {} }], transitions: [{ from: "idle", to: "done", after: 2, hold: 0, conditions: [] }] };
+  assert.equal(stepStore(machine, startStore(machine), {}, 1.9).current, "idle");
+  assert.equal(stepStore(machine, startStore(machine), {}, 2).current, "done");
+  assert.equal(stepStore(machine, startStore(machine), {}, 2).count, 1);
+  assert.deepEqual(storeInputs({ columns: ["temperature", "ready", "blank"], rows: [["25", "false", " "]] }, '{"mode":"warm","blank":5}', { enabled: true }), { mode: "warm", enabled: true, temperature: 25, ready: false });
+  assert.equal(conditionMatches({ input: "missing", op: "!=", value: 0 }, {}), false);
+  assert.equal(conditionMatches({ input: "ready", op: "==", value: false }, { ready: false }), true);
+  assert.equal(conditionMatches({ input: "value", op: ">", value: 2 }, { value: "3" }), false);
+  for (const change of [{ initial: "missing" }, { states: [machine.states[0], machine.states[0]] }, { transitions: [{ ...machine.transitions[0], hold: -1 }] }, { states: [{ ...machine.states[0], outputs: { state: "bad" } }] }]) assert.throws(() => parseStateMachine(JSON.stringify({ ...machine, ...change })));
+  const priority = { ...STORE_DEFAULT, transitions: [{ from: "normal", to: "alarm", after: 0, hold: 0, conditions: [] }, { from: "normal", to: "warning", after: 0, hold: 0, conditions: [] }] };
+  assert.equal(stepStore(priority, startStore(priority), {}, 0).current, "alarm");
+});
+
+test("State Store starter roundtrips definitions, output controls, and downstream history", () => {
+  const graph = parseGraphFile(fs.readFileSync(new URL("../public/examples/state-store.json", import.meta.url), "utf8"));
+  const workspace = graph.workspaces.find((w) => w.id === "store-machine");
+  const machine = parseStateMachine(workspace.tool.text);
+  assert.deepEqual(JSON.parse(workspace.tool.output), storeOutput(machine, startStore(machine)));
+  assert.equal(savedControls(graph, "store-dashboard").state, "normal");
+  assert.deepEqual(workspaceTable(workspace, graph).columns, ["time", "from", "to", "reason"]);
+  assert.equal(autoUpdateEnabled(workspace), true);
+});
 const { VoiceTurns } = load("voiceTurns");
 const { StreamingSpeech } = load("readAloud");
 

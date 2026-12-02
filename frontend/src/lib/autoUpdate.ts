@@ -4,7 +4,7 @@ const LIVE_TYPES = new Set(["text-editor", "ollama", "math-lab", "controls", "si
 export function autoUpdateEnabled(workspace: Workspace): boolean {
   if (typeof workspace.autoUpdate === "boolean") return workspace.autoUpdate;
   if (workspace.tool && "settings" in workspace.tool && typeof workspace.tool.settings.autoUpdate === "boolean") return workspace.tool.settings.autoUpdate;
-  return LIVE_TYPES.has(workspace.type ?? "");
+  return workspace.type === "state-store" || LIVE_TYPES.has(workspace.type ?? "");
 }
 export function incomingSnapshot(graph: Graph, id: string): string {
   const ids = new Set(graph.wires.filter((wire) => wire.target === id).map((wire) => wire.source));

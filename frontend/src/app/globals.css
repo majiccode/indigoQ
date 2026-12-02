@@ -71,6 +71,14 @@
 .time-machine-scrubber { width: 100%; margin: 12px 0; }
 .time-machine-source { border: 0; margin: 0; padding: 0; min-width: 0; }
 .time-machine-preview { font-size: 12px; }
+.state-store-config { border: 0; padding: 0; margin: 0; min-width: 0; }
+.state-store-nodes { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.state-store-nodes button { flex: 1 1 120px; border-width: 2px; padding: 14px; text-align: left; opacity: .65; }
+.state-store-nodes button.is-current { opacity: 1; background: #28372c; box-shadow: 0 0 0 2px #c8a4ff44; }
+.state-store-nodes small { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+.state-store-rules > div { display: grid; gap: 4px; padding: 8px; border-left: 2px solid #364232; margin: 6px 0; }
+.state-store-rules > div.is-current { border-color: #c8a4ff; background: #c8a4ff0a; }
+.state-store-rules span { font-size: 12px; color: #a7b49e; }
 .playground-frame { width: 100%; height: 380px; border: 1px solid #46533f; border-radius: 6px; margin-top: 12px; background: #fff; }
 .image-preview { display: block; max-width: 100%; height: auto; border: 1px solid #46533f; background: repeating-conic-gradient(#444 0% 25%, #222 0% 50%) 0 0/20px 20px; }
 .image-layout { display: flex; gap: 14px; align-items: flex-start; }

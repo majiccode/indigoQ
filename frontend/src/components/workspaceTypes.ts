@@ -33,12 +33,14 @@ import PythonSandboxWorkspace from "./PythonSandboxWorkspace";
 import OcrWorkspace from "./OcrWorkspace";
 import SignalLoomWorkspace from "./SignalLoomWorkspace";
 import TimeMachineWorkspace from "./TimeMachineWorkspace";
+import StateStoreWorkspace from "./StateStoreWorkspace";
 import { STUDIO_NAMES } from "@/lib/studio";
 import { registerWorkspaceType } from "@/lib/workspaceRegistry";
 
 registerWorkspaceType({ type: "ambient-mood", name: STUDIO_NAMES["ambient-mood"], description: "Derive ambient controls (color, intensity, tempo, brightness, saturation) from connected text or table data.", inputs: ["text", "table"], outputs: ["controls"], component: AmbientMoodWorkspace });
 registerWorkspaceType({ type: "signal-loom", name: STUDIO_NAMES["signal-loom"], description: "Map live numeric signals to named controls with response curves, smoothing, threshold toggles, and color gradients.", inputs: ["text", "table", "controls"], outputs: ["controls", "text"], component: SignalLoomWorkspace });
 registerWorkspaceType({ type: "time-machine", name: STUDIO_NAMES["time-machine"], description: "Record connected text, tables, and controls; scrub, bookmark, and replay historical outputs at variable speed.", inputs: ["text", "table", "controls"], outputs: ["text", "table", "controls", "files"], component: TimeMachineWorkspace });
+registerWorkspaceType({ type: "state-store", name: STUDIO_NAMES["state-store"], description: "Build a state machine with value conditions, sustained holds, timers, manual transitions, and replay-aware history.", inputs: ["text", "table", "controls"], outputs: ["text", "table", "controls"], component: StateStoreWorkspace });
 registerWorkspaceType({ type: "ascii-art", name: "ASCII Art", description: "Render connected images or tables as ASCII/braille art and publish as text.", inputs: ["files", "table"], outputs: ["text", "files"], component: ASCIIArtWorkspace });
 registerWorkspaceType({ type: "audio-lab", name: STUDIO_NAMES["audio-lab"], description: "Synthesis, filters, oscilloscope, spectrum, and recording.", inputs: ["files", "text", "controls"], outputs: ["files"], component: AudioWorkspace });
 registerWorkspaceType({ type: "ffmpeg", name: STUDIO_NAMES["ffmpeg"], description: "Extract audio from video, convert formats, trim clips, and transcribe speech to text.", inputs: ["files"], outputs: ["files", "text"], component: FfmpegWorkspace });
