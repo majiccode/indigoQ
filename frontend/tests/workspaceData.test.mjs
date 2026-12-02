@@ -11,6 +11,7 @@ function load(name) {
   return exports;
 }
 const { compileExpression, parseMath } = load("mathEngine");
+const { contourField } = load("contour");
 const { parseTable, tableCSV, workspaceTable, workspaceText } = load("workspaceData");
 const { documentSource, isPdf, pdfPageText } = load("documentData");
 const { parseGraphFile, serializeGraph } = load("graphFile");
@@ -296,6 +297,52 @@ test("invalid expressions cannot invoke JavaScript and errors stay on their line
   assert.equal(result.errors.length, 1);
   assert.match(result.errors[0], /Line 2/);
   assert.equal(result.curves.length, 1);
+});
+
+test("math plots parse inverse, parametric, polar, implicit, and inequality lines", () => {
+  const parsed = parseMath("a = 2\nx = a * sin(y)\nx = cos(t), y = sin(t)\nr = 1 + cos(theta)\nr = 5\nx^2 + y^2 = 4\ny < sin(x)");
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.curves.length, 0);
+  assert.equal(parsed.inverse.length, 1);
+  assert.equal(parsed.inverse[0].evaluate({ ...parsed.parameters, y: Math.PI / 2 }), 2);
+  assert.equal(parsed.parametric.length, 1);
+  assert.equal(parsed.parametric[0].xEvaluate({ t: 0 }), 1);
+  assert.equal(parsed.parametric[0].yEvaluate({ t: Math.PI / 2 }), 1);
+  const swapped = parseMath("y = cos(t), x = sin(t)");
+  assert.equal(swapped.parametric[0].xEvaluate({ t: 0 }), 0);
+  assert.equal(swapped.parametric[0].yEvaluate({ t: 0 }), 1);
+  assert.equal(parsed.polar.length, 1);
+  assert.equal(parsed.polar[0].evaluate({ theta: 0 }), 2);
+  assert.equal(parsed.parameters.r, 5);
+  assert.equal(parsed.implicit.length, 1);
+  assert.equal(parsed.implicit[0].evaluate({ x: 2, y: 0 }), 0);
+  assert.equal(parsed.regions.length, 1);
+  assert.ok(parsed.regions[0].evaluate({ x: 0, y: -1 }) < 0);
+  assert.ok(parsed.regions[0].evaluate({ x: 0, y: 1 }) > 0);
+  const flipped = parseMath("y >= x + 1");
+  assert.ok(flipped.regions[0].evaluate({ x: 0, y: 2 }) < 0);
+  assert.ok(flipped.regions[0].evaluate({ x: 0, y: 0 }) > 0);
+});
+
+test("contour field traces implicit curves and fills inequality regions", () => {
+  const field = (scope) => scope.x * scope.x + scope.y * scope.y - 4;
+  const circle = contourField(field, {}, -3, 3, -3, 3, 60, 60, false);
+  assert.equal(circle.fills.length, 0);
+  assert.ok(circle.segments.length > 50);
+  for (const [x1, y1] of circle.segments) assert.ok(Math.abs(Math.hypot(x1, y1) - 2) < 0.15);
+  const disk = contourField(field, {}, -1, 1, -1, 1, 20, 20);
+  assert.ok(disk.fills.length > 0);
+  const shoelace = (polygon) => {
+    let area = 0;
+    for (let i = 0; i < polygon.length; i++) {
+      const [x1, y1] = polygon[i], [x2, y2] = polygon[(i + 1) % polygon.length];
+      area += x1 * y2 - x2 * y1;
+    }
+    return Math.abs(area) / 2;
+  };
+  const region = contourField((scope) => scope.y - scope.x, {}, -2, 2, -2, 2, 40, 40);
+  const area = region.fills.reduce((sum, polygon) => sum + shoelace(polygon), 0);
+  assert.ok(area > 6 && area < 10);
 });
 
 test("CSV roundtrips quotes, Unicode, commas, multiline cells, and empty cells", () => {

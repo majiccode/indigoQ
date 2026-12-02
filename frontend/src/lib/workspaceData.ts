@@ -3,7 +3,10 @@ import { parseMath } from "./mathEngine";
 import { parseControls, savedControls } from "./studio";
 
 export function stripFence(text: string) {
-  return text.trim().replace(/^```[^\n]*\n/, "").replace(/\n```\s*$/, "");
+  const trimmed = text.trim();
+  const fenced = trimmed.match(/```(?:\w+)?\n([\s\S]*?)\n```/);
+  if (fenced) return fenced[1].trim();
+  return trimmed.replace(/^```[^\n]*\n/, "").replace(/\n```\s*$/, "");
 }
 
 export function parseTable(input: string): TableState {

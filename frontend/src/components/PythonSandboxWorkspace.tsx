@@ -8,7 +8,7 @@ import { getWorkspaceType as workspaceDefinition } from "@/lib/workspaceRegistry
 import { studioRequest } from "@/lib/studioApi";
 import { connectedControls } from "@/lib/studioRuntime";
 import { autoUpdateEnabled } from "@/lib/autoUpdate";
-import { fileBase64, workspaceFiles, workspaceTable, workspaceText } from "@/lib/workspaceData";
+import { fileBase64, stripFence, workspaceFiles, workspaceTable, workspaceText } from "@/lib/workspaceData";
 import { PYTHON_SANDBOX_EXAMPLE } from "@/lib/studio";
 import { StudioShell, useStudio } from "./StudioKit";
 import { useAutoProcess } from "./useAutoProcess";
@@ -62,7 +62,7 @@ export default function PythonSandboxWorkspace(props: TypedWorkspaceProps) {
   const sourceId = String(app.state.settings.sourceId ?? "");
   const codeSources = app.sources.filter((source) => workspaceDefinition(source.type)?.outputs.includes("text"));
   const source = codeSources.find((item) => item.id === sourceId);
-  const code = source ? workspaceText(source) : app.state.text;
+  const code = stripFence(source ? workspaceText(source) : app.state.text);
   const stored = useMemo(() => {
     try {
       const value: unknown = JSON.parse(String(app.state.settings.results ?? "[]"));
@@ -198,7 +198,7 @@ export default function PythonSandboxWorkspace(props: TypedWorkspaceProps) {
         value={code}
         onChange={(event) => app.patch({ text: event.target.value })}
       />
-      <small className="tool-hint">Use <code># %% Section name</code> to split this document into separately rendered output blocks. Sections share variables in order. Connect text, tables, images, or controls to expose them as <code>texts</code>, <code>tables</code>, <code>files</code>, and <code>controls</code>. Set <code>result</code> to a dict of columns/rows, a list of dicts, or a DataFrame-like object with <code>to_dict()</code> to publish a table. Matplotlib figures, PIL images, and PNG files written to the working directory are captured automatically.</small>
+      <small className="tool-hint">Use <code># %% Section name</code> to split this document into separately rendered output blocks. Sections share variables in order. Connect text, tables, images, or controls to expose them as <code>texts</code>, <code>tables</code>, <code>files</code>, and <code>controls</code>. Select an Ollama workspace under &quot;Python code from&quot; to run model-generated Python (markdown fences are stripped automatically). Set <code>result</code> to a dict of columns/rows, a list of dicts, or a DataFrame-like object with <code>to_dict()</code> to publish a table. Matplotlib figures, PIL images, and PNG files written to the working directory are captured automatically.</small>
     </>}
     {app.sources.length > 0 && <div className="tool-summary">{app.sources.filter((item) => item.id !== source?.id).map((item) => <div key={item.id}><strong>{item.name}</strong><small> {workspaceDefinition(item.type)?.outputs.join(", ") || item.type}</small></div>)}</div>}
     {!stored.length && <p className="tool-hint">Press Run to execute. Output appears here, section by section.</p>}

@@ -62,27 +62,69 @@ export function compileExpression(source: string): Expression {
   return result;
 }
 
+export type MathPlot = { label: string; evaluate: Expression };
+export type MathParametric = { label: string; xEvaluate: Expression; yEvaluate: Expression };
+
 export function parseMath(source: string) {
   const parameters: Record<string, number> = {};
-  const curves: { label: string; evaluate: Expression }[] = [];
+  const curves: MathPlot[] = [];
+  const inverse: MathPlot[] = [];
+  const parametric: MathParametric[] = [];
+  const polar: MathPlot[] = [];
+  const implicit: MathPlot[] = [];
+  const regions: MathPlot[] = [];
   const errors: string[] = [];
   source.split("\n").forEach((raw, index) => {
     const line = raw.replace(/\/\/.*|#.*|;\s*$/g, "").trim();
     if (!line || line.startsWith("```")) return;
     try {
+      const inequality = line.match(/^(.+?)\s*(<=|>=|<|>)\s*(.+)$/);
+      if (inequality) {
+        const [, lhs, operator, rhs] = inequality;
+        const evaluate = compileExpression(operator.includes("<") ? `(${lhs}) - (${rhs})` : `(${rhs}) - (${lhs})`);
+        evaluate({ ...parameters, x: 0.123, y: 0.456 });
+        regions.push({ label: line, evaluate });
+        return;
+      }
+      const pair = line.match(/^x\s*=\s*(.+?)\s*,\s*y\s*=\s*(.+)$/) ?? line.match(/^y\s*=\s*(.+?)\s*,\s*x\s*=\s*(.+)$/);
+      if (pair) {
+        const first = compileExpression(pair[1]), second = compileExpression(pair[2]);
+        const scope = { ...parameters, t: 0.789 };
+        first(scope); second(scope);
+        const swapped = line.startsWith("y");
+        parametric.push(swapped ? { label: line, xEvaluate: second, yEvaluate: first } : { label: line, xEvaluate: first, yEvaluate: second });
+        return;
+      }
       const assignment = line.match(/^(?:const\s+|let\s+)?([A-Za-z_]\w*)\s*=\s*(.+)$/);
-      if (assignment && assignment[1] !== "y") {
+      if (assignment && assignment[1] === "y") {
+        const evaluate = compileExpression(assignment[2]);
+        evaluate({ ...parameters, x: 0.123 });
+        curves.push({ label: line, evaluate });
+      } else if (assignment && assignment[1] === "x") {
+        const evaluate = compileExpression(assignment[2]);
+        evaluate({ ...parameters, y: 0.456 });
+        inverse.push({ label: line, evaluate });
+      } else if (assignment && assignment[1] === "r" && /\b(?:theta|t)\b/.test(assignment[2])) {
+        const evaluate = compileExpression(assignment[2]);
+        evaluate({ ...parameters, theta: 1.2, t: 1.2 });
+        polar.push({ label: line, evaluate });
+      } else if (assignment) {
         const name = assignment[1];
         if (["x", "pi", "e"].includes(name) || Object.hasOwn(functions, name)) throw new Error(`Reserved name: ${name}`);
         const value = compileExpression(assignment[2])(parameters);
         if (!Number.isFinite(value)) throw new Error("Parameter must be finite");
         parameters[name] = value;
+      } else if (line.includes("=")) {
+        const split = line.indexOf("=");
+        const evaluate = compileExpression(`(${line.slice(0, split)}) - (${line.slice(split + 1)})`);
+        evaluate({ ...parameters, x: 0.123, y: 0.456 });
+        implicit.push({ label: line, evaluate });
       } else {
-        const evaluate = compileExpression(assignment ? assignment[2] : line);
+        const evaluate = compileExpression(line);
         evaluate({ ...parameters, x: 0.123 });
         curves.push({ label: line, evaluate });
       }
     } catch (error) { errors.push(`Line ${index + 1}: ${(error as Error).message}`); }
   });
-  return { parameters, curves, errors };
+  return { parameters, curves, inverse, parametric, polar, implicit, regions, errors };
 }
