@@ -569,8 +569,9 @@ test("linear algebra reports bad statements and updates variable assignments", (
 });
 
 test("graph files roundtrip complete examples and accept raw API/store JSON", () => {
-  for (const name of ["pdf-read-aloud", "structured-data", "creative-workshop", "oscillator-lab", "measurements", "local-ai", "interactive-studio", "data-workbench", "research-media", "chart-studio", "voice-to-ollama", "voice-expense-detective"]) {
-    const text = fs.readFileSync(new URL(`../public/examples/${name}.json`, import.meta.url), "utf8");
+  const examples = new URL("../public/examples/", import.meta.url);
+  for (const name of fs.readdirSync(examples).filter((name) => name.endsWith(".json"))) {
+    const text = fs.readFileSync(new URL(name, examples), "utf8");
     const graph = parseGraphFile(text);
     assert.deepEqual(parseGraphFile(serializeGraph(graph)), graph);
     assert.deepEqual(parseGraphFile(JSON.stringify(graph)), graph);
@@ -584,6 +585,34 @@ test("graph files roundtrip complete examples and accept raw API/store JSON", ()
   assert.throws(() => parseGraphFile("{"), /valid JSON/);
   assert.throws(() => parseGraphFile('{"format":"indigoq","version":99}'), /Unsupported/);
   assert.throws(() => parseGraphFile('{"workspaces":[]}'), /workspaces and wires/);
+});
+
+test("practical examples expose valid wires, selected inputs, and matching saved extraction results", async () => {
+  const registry = load("workspaceRegistry");
+  const source = fs.readFileSync(new URL("../src/components/workspaceTypes.ts", import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  new Function("exports", "require", compiled)({}, (name) => name === "@/lib/workspaceRegistry" ? registry : name === "@/lib/studio" ? load("studio") : { default: () => null });
+  const app = fs.readFileSync(new URL("../src/components/IndigoQApp.tsx", import.meta.url), "utf8");
+  for (const name of ["csv-cleanup-report", "document-revisions", "meeting-action-items", "receipt-expense-report", "sensor-analysis", "api-response-report", "ocr-studio", "media-transcode"]) {
+    assert.ok(app.includes(`file: "${name}"`), `${name} is discoverable`);
+    const graph = parseGraphFile(fs.readFileSync(new URL(`../public/examples/${name}.json`, import.meta.url), "utf8"));
+    for (const wire of graph.wires) {
+      const source = graph.workspaces.find((item) => item.id === wire.source);
+      const target = graph.workspaces.find((item) => item.id === wire.target);
+      assert.ok(registry.getWorkspaceType(source.type).outputs.some((capability) => registry.getWorkspaceType(target.type).inputs.includes(capability)), `${name}: ${wire.id}`);
+    }
+    for (const workspace of graph.workspaces) {
+      const settings = workspace.tool?.settings ?? {};
+      for (const id of [settings.source, ...(workspace.tool?.sourceIds ?? [])].filter((id) => id && id !== "local" && !id.includes("|"))) {
+        assert.ok(graph.wires.some((wire) => wire.source === id && wire.target === workspace.id), `${name}: connected selection ${id}`);
+      }
+      if (workspace.tool?.kind === "transform") {
+        const input = graph.workspaces.find((item) => item.id === settings.source);
+        const result = await transformInput(workspaceInputText(input, graph, true), workspace.tool);
+        assert.deepEqual(result.table, workspace.tool.table, `${name}: ${workspace.id}`);
+      }
+    }
+  }
 });
 
 test("shared control definitions, timeline overrides, and cyclic connections", () => {

@@ -1,9 +1,8 @@
 # Three first workflows
 
 Open **Graph files → Examples**. The first three examples focus on one task each.
-The header's **Start here** button opens these three starters directly. The
-first-run hint can be dismissed; the button remains available. The starter
-dialog includes **Save current graph first** before replacing the canvas.
+The dismissible first-run hint opens a starter dialog with
+**Save current graph first** before replacing the canvas.
 Save your existing graph before loading an example. Open a workspace fullscreen
 with its magnifying glass to work comfortably.
 
@@ -44,6 +43,30 @@ llama3.2`), select it in Extract Records, edit Source Notes, and press **Run**.
 Repeat validation and import. Generation and table imports are explicit.
 Invalid JSON reports an error without replacing the table. Check the records
 against the source notes: valid JSON is not a guarantee of factual accuracy.
+
+## Practical workflows
+
+The Examples menu also includes these task-focused canvases:
+
+| Example | Try it | Requirements for new results |
+| --- | --- | --- |
+| **CSV Cleanup & Report** | Inspect a messy CSV, run cleaning SQL, total paid sales, and export a chart or print the dashboard. The sample totals USD 360 across four valid orders. | Backend SQL; no AI. |
+| **Compare Document Revisions** | Compare two included Markdown agreements. Spot fee, payment-period, support-hours, and data-export changes. Select your own files in the two previews. | No AI; PDFs/Word use document extraction. |
+| **Meeting Action Items** | Review three saved tasks with owners/deadlines, or transcribe a recording and extract new tasks. Import results into the editable review table. | FFmpeg + faster-whisper for transcription; Ollama for new task extraction. |
+| **Receipt Expense Report** | Inspect a fictional receipt PNG, its saved OCR text, and a reviewed USD 12.50 expense. Group totals by category and currency. | Tesseract for OCR; Ollama for new expense extraction. |
+| **Sensor Readings & Analysis** | Plot saved temperature samples and run Python statistics to find the spike. Import real BLE readings when ready. | Backend Python; Chrome/Edge on localhost/HTTPS and a BLE device for browser collection. |
+| **API Response Report** | Extract products from a saved nested response, aggregate stock value, and export a report. Click Send to fetch a public demo API. | Backend SQL; internet for new API responses; no AI. |
+| **OCR Studio** | Run PDF OCR on an included receipt, then inspect text and word positions. | Tesseract + Poppler for PDF OCR. |
+| **Media Transcoder** | Add audio/video, choose conversion/trim/transcription, and collect output files. | FFmpeg; faster-whisper for transcription. |
+
+Each graph includes a **Start here** instruction workspace. Sample inputs and
+results are fictional. Saved AI outputs are explorable without installing a
+model; generating replacements requires selecting a locally installed Ollama
+model. Transcription may download Whisper weights on first use.
+
+Run, Import, and Publish steps are explicit in these workflows. Editable review
+tables preserve changes until you import again. Dashboard notes describe the
+bundled sample; result tables and charts reflect the current published data.
 
 ## First-user feedback session
 

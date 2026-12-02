@@ -11,15 +11,56 @@ async function loadExample(request: APIRequestContext, name: string) {
 test("starter entry is visible and dismissing the hint persists", async ({ page, request }) => {
   await loadExample(request, "chart-studio");
   await page.goto("/");
-  await page.getByRole("button", { name: "Start here", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Start here", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose a starter", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Make your first connection" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Load PDF Read-aloud" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Load Notes to Structured Data" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Load Chart Studio" })).toBeVisible();
   await page.getByRole("button", { name: "Close starter workflows" }).click();
   await page.getByRole("button", { name: "Dismiss getting started" }).click();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Start here", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Start here", exact: true })).toHaveCount(0);
   await expect(page.getByRole("complementary", { name: "Getting started" })).toHaveCount(0);
+});
+
+test("practical examples are discoverable and saved chart, diff, receipt, and task data render", async ({ page, request }) => {
+  await loadExample(request, "csv-cleanup-report");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Graph files", exact: true }).click();
+  await page.getByRole("button", { name: "Examples", exact: false }).click();
+  for (const name of ["CSV Cleanup & Report", "Compare Document Revisions", "Meeting Action Items", "Receipt Expense Report", "Sensor Readings & Analysis", "API Response Report", "OCR Studio", "Media Transcoder"]) {
+    await expect(page.getByRole("button").filter({ has: page.getByText(name, { exact: true }) })).toBeVisible();
+  }
+  await page.goto("/workspace/?id=csv-chart");
+  await expect(page.getByLabel("Chart source")).toHaveValue("csv-totals");
+  await expect(page.locator(".tool-error")).toHaveCount(0);
+
+  await loadExample(request, "document-revisions");
+  await page.goto("/workspace/?id=revision-diff");
+  await expect(page.getByLabel("left comparison text")).toContainText("Monthly fee: USD 1200.");
+  await expect(page.getByLabel("right comparison text")).toContainText("Monthly fee: USD 1350.");
+
+  await loadExample(request, "meeting-action-items");
+  await page.goto("/workspace/?id=meeting-actions");
+  await expect(page.getByLabel("Row 1, owner", { exact: true })).toHaveValue("Maya");
+  await expect(page.getByLabel("Row 3, deadline", { exact: true })).toHaveValue("2026-11-27");
+
+  await loadExample(request, "receipt-expense-report");
+  await page.goto("/workspace/?id=receipt-dashboard");
+  const receipt = page.getByRole("img", { name: "cafe-receipt.png" });
+  await expect(receipt).toBeVisible();
+  expect(await receipt.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(600);
+
+  await loadExample(request, "sensor-analysis");
+  await page.goto("/workspace/?id=sensor-analysis");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByText(/mean 22.000/)).toBeVisible();
+  await expect(page.locator(".tool-error")).toHaveCount(0);
+
+  await loadExample(request, "api-response-report");
+  await page.goto("/workspace/?id=api-transform");
+  await page.getByRole("button", { name: "Run transform", exact: true }).click();
+  await expect(page.getByText(/Ready: 3 rows/)).toBeVisible();
 });
 
 test("PDF extracts text; speech starts explicitly and supports pause, resume, stop", async ({ page, request }) => {

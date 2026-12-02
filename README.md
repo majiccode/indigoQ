@@ -470,6 +470,18 @@ The app header provides **Save JSON**, **Load JSON**, and **Examples**:
     Sample completed outputs are included; choose an installed model to generate new ones.
    - **Creative Workshop:** circuit design, reusable 3D models and scenes,
      table-to-ASCII publishing, text-to-mood controls, a dashboard, and USB Debug.
+   - **CSV Cleanup & Report:** messy sales CSV → cleaned paid orders → regional totals → chart and printable dashboard.
+   - **Compare Document Revisions:** two included agreements → document previews → side-by-side changes.
+   - **Meeting Action Items:** recording → transcript → local AI extraction → editable owners, tasks, and deadlines.
+   - **Receipt Expense Report:** readable receipt image → OCR → reviewed expense records → currency-aware totals.
+   - **Sensor Readings & Analysis:** BLE → editable measurements → chart and Python statistics, with saved temperature samples.
+   - **API Response Report:** nested API response → products → SQL inventory summary and chart, with saved demo data.
+   - **OCR Studio:** included receipt PDF → extracted text and OCR word positions.
+   - **Media Transcoder:** bring your own audio/video to convert, trim, extract audio, or transcribe speech.
+
+See [practical workflows](docs/FIRST_WORKFLOWS.md#practical-workflows) for steps and
+requirements. Saved AI results let you explore before choosing a model; hardware,
+transcription, and API requests start explicitly.
 
 Example files live in `frontend/public/examples/` and are served at `/examples/*.json`.
 Model generation never runs automatically when loading a graph.

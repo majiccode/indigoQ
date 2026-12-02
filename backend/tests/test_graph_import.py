@@ -1,12 +1,61 @@
 import json
+import base64
+import io
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app.main import create_app
 from app.models import Graph
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "frontend" / "public" / "examples"
+
+
+def test_practical_example_sql_and_python_match_saved_results(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "graph.json"))
+    for name in ["csv-cleanup-report", "receipt-expense-report", "api-response-report"]:
+        graph = json.loads((EXAMPLES / f"{name}.json").read_text())["graph"]
+        workspaces = {workspace["id"]: workspace for workspace in graph["workspaces"]}
+        for workspace in graph["workspaces"]:
+            if workspace["type"] != "sql":
+                continue
+            sources = [
+                workspaces[wire["source"]]["tool"]
+                for wire in graph["wires"]
+                if wire["target"] == workspace["id"]
+            ]
+            tables = [source if source["kind"] == "data-table" else source["table"] for source in sources]
+            response = client.post("/api/studio/sql", json={"query": workspace["tool"]["text"], "tables": tables})
+            assert response.status_code == 200, response.text
+            assert response.json()["table"] == workspace["tool"]["table"]
+
+    graph = json.loads((EXAMPLES / "sensor-analysis.json").read_text())["graph"]
+    samples = next(workspace for workspace in graph["workspaces"] if workspace["id"] == "sensor-samples")
+    analysis = next(workspace for workspace in graph["workspaces"] if workspace["id"] == "sensor-analysis")
+    response = client.post("/api/studio/python", json={
+        "code": analysis["tool"]["text"], "timeout": 8,
+        "inputs": {"tables": [{"name": samples["name"], "columns": samples["tool"]["columns"], "rows": samples["tool"]["rows"]}]},
+    })
+    assert response.status_code == 200, response.text
+    assert not any(section["error"] for section in response.json()["sections"])
+    expected = analysis["tool"]["table"]
+    assert response.json()["table"] == {"columns": expected["columns"], "rows": expected["rows"]}
+
+
+def test_example_embedded_files_are_complete_and_receipt_image_is_readable() -> None:
+    for path in EXAMPLES.glob("*.json"):
+        graph = json.loads(path.read_text())["graph"]
+        for workspace in graph["workspaces"]:
+            for entry in workspace["contents"]:
+                if not entry["dataUrl"].startswith("data:"):
+                    continue
+                raw = base64.b64decode(entry["dataUrl"].split(",", 1)[1], validate=True)
+                assert len(raw) == entry["size"], f"{path.name}: {entry['name']}"
+                if path.stem == "receipt-expense-report":
+                    image = Image.open(io.BytesIO(raw))
+                    image.load()
+                    assert image.size == (600, 300)
 
 
 def test_examples_import_roundtrip_and_replacement(tmp_path: Path) -> None:
