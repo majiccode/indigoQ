@@ -42,6 +42,16 @@ jobs:
         shell: bash
         run: |
           node -e "const p=require('./package.json'); if(process.arch!=='${{ matrix.arch }}') throw Error('Wrong runner architecture'); if(process.env.GITHUB_REF_TYPE==='tag' && process.env.GITHUB_REF_NAME!=='v'+p.version) throw Error('Version mismatch')"
+      - name: Install system dependencies
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            sudo apt-get update -y && sudo apt-get install -y ffmpeg tesseract-ocr poppler-utils
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            brew install ffmpeg tesseract poppler
+          elif [ "${{ runner.os }}" = "Windows" ]; then
+            choco install ffmpeg tesseract -y
+          fi
       - name: Build and check
         run: node scripts/build.mjs --check
       - name: Test frozen server
