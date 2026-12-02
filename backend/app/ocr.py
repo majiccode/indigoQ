@@ -26,7 +26,9 @@ class OcrRequest(ApiModel):
     input: str = Field(min_length=1)
     operation: Literal["ocr-image", "ocr-pdf"] = "ocr-image"
     language: str = Field(default="eng", max_length=32)
-    psm: Literal[3, 4, 6, 11, 12] | None = Field(default=None, description="Tesseract page segmentation mode")
+    psm: Literal[3, 4, 6, 11, 12] | None = Field(
+        default=None, description="Tesseract page segmentation mode"
+    )
 
 
 class OcrWord(ApiModel):
@@ -76,14 +78,18 @@ def _pdftoppm_available() -> str:
     return pdftoppm
 
 
-def _run_tesseract(tesseract: str, image_path: Path, language: str, psm: int | None) -> tuple[str, list[dict]]:
+def _run_tesseract(
+    tesseract: str, image_path: Path, language: str, psm: int | None
+) -> tuple[str, list[dict]]:
     command = [tesseract, str(image_path), "stdout", "-l", language, "tsv"]
     if psm is not None:
         command += ["--psm", str(psm)]
     env = dict(os.environ)
     env["LC_ALL"] = env.get("LC_ALL", "C.UTF-8")
     env["LANG"] = env.get("LANG", "C.UTF-8")
-    process = subprocess.run(command, capture_output=True, text=True, timeout=DEFAULT_TIMEOUT_SECONDS, env=env)
+    process = subprocess.run(
+        command, capture_output=True, text=True, timeout=DEFAULT_TIMEOUT_SECONDS, env=env
+    )
     if process.returncode != 0:
         detail = process.stderr.strip()[-4000:]
         raise HTTPException(500, detail or f"Tesseract failed (exit {process.returncode})")
@@ -137,8 +143,21 @@ def _convert_pdf_to_images(pdftoppm: str, pdf_path: Path, out_dir: Path) -> list
         stem = f"page-{page:04d}"
         image_path = out_dir / f"{stem}.png"
         result = subprocess.run(
-            [pdftoppm, "-png", "-r", str(PDF_DPI), "-f", str(page), "-l", str(page), str(pdf_path), str(out_dir / stem)],
-            capture_output=True, text=True, timeout=DEFAULT_TIMEOUT_SECONDS,
+            [
+                pdftoppm,
+                "-png",
+                "-r",
+                str(PDF_DPI),
+                "-f",
+                str(page),
+                "-l",
+                str(page),
+                str(pdf_path),
+                str(out_dir / stem),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
         )
         if result.returncode != 0 or not image_path.is_file():
             if page == 1:
@@ -187,7 +206,6 @@ def ocr_media(request: OcrRequest) -> OcrResult:
             text, all_words = _run_tesseract(tesseract, input_path, request.language, request.psm)
             extracted_text = text
 
-        encoded = base64.b64encode(raw).decode("ascii")
         return OcrResult(
             text=extracted_text,
             words=[OcrWord(**word) for word in all_words],
