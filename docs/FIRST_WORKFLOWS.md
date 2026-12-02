@@ -1,6 +1,7 @@
 # Three first workflows
 
-Open **Graph files → Examples**. The first three examples focus on one task each.
+Open **Graph files → Examples**. The three workflows below focus on one task each.
+First launch opens an empty canvas; draw a workspace or load an example to begin.
 The dismissible first-run hint opens a starter dialog with
 **Save current graph first** before replacing the canvas.
 Save your existing graph before loading an example. Open a workspace fullscreen
@@ -50,6 +51,8 @@ The Examples menu also includes these task-focused canvases:
 
 | Example | Try it | Requirements for new results |
 | --- | --- | --- |
+| **Aurora Instrument** | Play a saved gesture performance to shape a luminous flower and optional synth. Record your own breath/energy slider movements, then change Signal Loom curves and smoothing. | No hardware or AI. Click **Start audio** explicitly for sound. |
+| **Thermal Detective** | Replay a synthetic fan-failure incident. Jump between bookmarks, inspect growing historical tables, and compare alarm behavior with and without hysteresis. Record a new experiment with sliders. | No hardware or AI. |
 | **CSV Cleanup & Report** | Inspect a messy CSV, run cleaning SQL, total paid sales, and export a chart or print the dashboard. The sample totals USD 360 across four valid orders. | Backend SQL; no AI. |
 | **Compare Document Revisions** | Compare two included Markdown agreements. Spot fee, payment-period, support-hours, and data-export changes. Select your own files in the two previews. | No AI; PDFs/Word use document extraction. |
 | **Meeting Action Items** | Review three saved tasks with owners/deadlines, or transcribe a recording and extract new tasks. Import results into the editable review table. | FFmpeg + faster-whisper for transcription; Ollama for new task extraction. |

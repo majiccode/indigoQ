@@ -40,7 +40,6 @@ import {
 } from "@/lib/geometry";
 import { enqueueWorkspaceOperation, fetchGraph, importGraph, saveGraph, uploadContents, workspaceOperation } from "@/lib/graphApi";
 import { flushWorkspaces } from "@/lib/workspaceFlush";
-import { createSampleGraph } from "@/lib/graph";
 import WorkspaceContent from "@/components/Workspace";
 import GraphWorkspace from "@/components/GraphWorkspace";
 import { getWorkspaceType, getWorkspaceTypes } from "@/lib/workspaceRegistry";
@@ -560,7 +559,7 @@ export default function CanvasBoard({
       } else if (local && local.workspaces.length > 0) {
         next = local;
       } else {
-        next = createSampleGraph();
+        next = { workspaces: [], wires: [] };
       }
 
       graphRef.current = next;

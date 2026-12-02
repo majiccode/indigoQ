@@ -19,12 +19,19 @@ uv run uvicorn app.main:app --reload --port 8787
   Browsers still use Web Bluetooth for GATT connection and subscriptions.
 
 The schema includes `ascii-art`, `ambient-mood`, `usb-debug`, `ble-explorer`,
+`signal-loom`, `time-machine`,
 `electronic-workspace`, `ffmpeg`, `model-workspace`, `world-workspace`, and
 `python-sandbox`. They use the shared studio state: `kind`, `settings`, `text`,
 `output`, optional `table`, and `files`. Circuit/model/scene drafts live in
 `text`; explicit exports publish snapshots in `output` and `files`. Python
 Sandbox code and section results live in `text` and `settings.results`; captured
 images are stored in `files`.
+
+Signal Loom mapping definitions live in `text` and mapped control values in
+`output`. Time Machine stores its versioned recording and bookmarks in `text`,
+the selected frame's text/table in `output`/`table`, and selected controls in
+`settings.controls` (JSON). Exported recordings appear in `files`. Both execute
+in the browser; recording and playback sessions are transient.
 
 `POST /api/studio/python` runs code in a separate process with a temporary
 working directory, CPU/time/size limits, and audit-hook blocks for network,

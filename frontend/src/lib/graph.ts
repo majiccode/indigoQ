@@ -117,29 +117,3 @@ export function normalizeGraph(value: unknown): Graph | null {
 
   return { workspaces, wires };
 }
-
-export function createSampleGraph(): Graph {
-  return {
-    workspaces: [
-      { id: "ws-ingest", name: "Ingest", x: -620, y: -180, width: 300, height: 200, type: null, contents: [] },
-      { id: "ws-enrich", name: "Enrich", x: -160, y: 40, width: 320, height: 210, type: null, contents: [] },
-      { id: "ws-publish", name: "Publish", x: 340, y: -200, width: 300, height: 200, type: null, contents: [] },
-    ],
-    wires: [
-      {
-        id: "wire-ingest-enrich",
-        source: "ws-ingest",
-        sourcePort: { side: "right", t: 0.55 },
-        target: "ws-enrich",
-        targetPort: { side: "left", t: 0.4 },
-      },
-      {
-        id: "wire-enrich-publish",
-        source: "ws-enrich",
-        sourcePort: { side: "right", t: 0.5 },
-        target: "ws-publish",
-        targetPort: { side: "left", t: 0.55 },
-      },
-    ],
-  };
-}

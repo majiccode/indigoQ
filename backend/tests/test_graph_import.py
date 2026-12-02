@@ -12,6 +12,21 @@ from app.models import Graph
 EXAMPLES = Path(__file__).resolve().parents[2] / "frontend" / "public" / "examples"
 
 
+def test_signal_loom_and_time_machine_roundtrip(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "graph.json"))
+    frame = {"time": 0, "text": "sensor", "table": {"kind": "data-table", "columns": ["heartRate"], "rows": [["90"]]}, "controls": {"frequency": 400}}
+    graph = {"workspaces": [
+        {"id": kind, "name": kind, "type": kind, "x": i * 600, "y": 0, "width": 500, "height": 400,
+         "tool": {"kind": kind, "settings": {"controls": json.dumps(frame["controls"])},
+                  "text": json.dumps({"version": 1, "sourceName": "Sensor", "frames": [frame], "bookmarks": [{"name": "Start", "time": 0}]}) if kind == "time-machine" else '[{"name":"frequency","input":"heartRate"}]',
+                  "output": "sensor" if kind == "time-machine" else json.dumps(frame["controls"]), "table": frame["table"] if kind == "time-machine" else None}}
+        for i, kind in enumerate(["signal-loom", "time-machine"])
+    ], "wires": []}
+    response = client.post("/api/graph/import", json=graph)
+    assert response.status_code == 200, response.text
+    assert client.get("/api/graph/export").json()["workspaces"] == Graph.model_validate(graph).model_dump(mode="json")["workspaces"]
+
+
 def test_practical_example_sql_and_python_match_saved_results(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path / "graph.json"))
     for name in ["csv-cleanup-report", "receipt-expense-report", "api-response-report"]:

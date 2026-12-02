@@ -18,6 +18,8 @@ StudioKind = Literal[
     "document-preview",
     "ascii-art",
     "ambient-mood",
+    "signal-loom",
+    "time-machine",
     "usb-debug",
     "ble-explorer",
     "diff",

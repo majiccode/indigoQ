@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { ControlValue } from "./studio";
-import { incoming, parseControls } from "./studio";
+import { incoming, workspaceControls } from "./studio";
 import type { Graph, TableState } from "./types";
 
 export interface LiveOutput { controls?: Record<string, ControlValue>; text?: string; table?: TableState; speech?: { session: string; text: string } }
@@ -24,13 +24,8 @@ export function connectedControls(graph: Graph, id: string, visited = new Set<st
   const result: Record<string, ControlValue> = {};
   for (const source of incoming(graph, id)) {
     if (seen.has(source.id)) continue;
-    if (source.tool?.kind === "controls") {
-      try { Object.assign(result, Object.fromEntries(parseControls(source.tool.text).map((item) => [item.name, item.value]))); } catch {}
-    }
-    if (source.tool?.kind === "timeline" || source.tool?.kind === "ambient-mood") {
-      try { Object.assign(result, JSON.parse(source.tool.output || "{}")); } catch {}
-    }
-    if (graph.workspaces.find((workspace) => workspace.id === id)?.autoUpdate !== false) Object.assign(result, values.get(source.id)?.controls);
+    const live = graph.workspaces.find((workspace) => workspace.id === id)?.autoUpdate !== false ? values.get(source.id)?.controls : undefined;
+    Object.assign(result, live ?? workspaceControls(source));
     if (source.tool?.kind === "controls") Object.assign(result, connectedControls(graph, source.id, seen));
   }
   return result;

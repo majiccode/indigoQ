@@ -23,6 +23,10 @@ export function useStudio(props: TypedWorkspaceProps, kind: StudioKind) {
     finally { setBusy(false); }
   };
   const sources = incoming(props.graph, props.workspace.id).map((source) => {
+    if (props.workspace.autoUpdate !== false && (source.tool?.kind === "time-machine" || source.tool?.kind === "signal-loom")) {
+      const live = liveOutput(source.id);
+      if (live) return { ...source, tool: { ...source.tool, output: live.text ?? source.tool.output, table: live.table ?? source.tool.table } };
+    }
     const text = props.workspace.autoUpdate !== false && source.type === "speech-to-text" ? liveOutput(source.id)?.text : undefined;
     return text !== undefined ? { ...source, tool: { ...(source.tool?.kind === "speech-to-text" ? source.tool : studioDefault("speech-to-text")), output: text } } : source;
   });

@@ -8,6 +8,68 @@ async function loadExample(request: APIRequestContext, name: string) {
   expect(response.ok()).toBeTruthy();
 }
 
+test("first load keeps a fresh canvas empty across reloads", async ({ page, request }) => {
+  const response = await request.post("/api/graph/import", { data: { workspaces: [], wires: [] } });
+  expect(response.ok()).toBeTruthy();
+  await page.goto("/");
+  await expect(page.getByText(/0 workspaces.*0 wires/)).toBeVisible();
+  await expect(page.locator(".canvas-empty-card")).toContainText("Create your first workspace");
+  await expect(page.locator("[data-workspace-id]")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(/0 workspaces.*0 wires/)).toBeVisible();
+  expect((await (await request.get("/api/graph")).json()).workspaces).toEqual([]);
+});
+
+test("signal examples render their stages and replay bookmarked historical data", async ({ page, request }) => {
+  await loadExample(request, "aurora-instrument");
+  await page.goto("/workspace/?id=aurora-stage");
+  const aurora = page.frameLocator('iframe[title="Sandboxed application preview"]');
+  await expect(aurora.locator("#readout")).toHaveText("135 Hz · light 37%");
+  await page.goto("/workspace/?id=aurora-tape");
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Bloom · 6.00s", exact: true }).click();
+  await expect(page.getByText("Bloom — full expression", { exact: true })).toBeVisible();
+  await expect.poll(async () => {
+    const graph = await (await request.get("/api/graph")).json();
+    return graph.workspaces.find((w: { id: string }) => w.id === "aurora-tape").tool.settings.time;
+  }).toBe(6);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+
+  await loadExample(request, "thermal-detective");
+  await page.goto("/workspace/?id=thermal-stage");
+  const chamber = page.frameLocator('iframe[title="Sandboxed application preview"]');
+  await expect(chamber.locator("#temp")).toHaveText("25.0°C");
+  await expect(chamber.locator("#alarm")).toHaveText("NORMAL");
+  await page.goto("/workspace/?id=thermal-tape");
+  await page.getByRole("button", { name: "Recovery · 10.00s", exact: true }).click();
+  await expect(page.getByText("Recovery — below 58°C, alarm clears.", { exact: true })).toBeVisible();
+  await expect.poll(async () => {
+    const graph = await (await request.get("/api/graph")).json();
+    return graph.workspaces.find((w: { id: string }) => w.id === "thermal-tape").tool.table.rows.at(-1);
+  }).toEqual(["10", "55"]);
+  await page.goto("/workspace/?id=thermal-stage");
+  await expect(chamber.locator("#temp")).toHaveText("55.0°C");
+  await expect(chamber.locator("#note")).toContainText("Recovery");
+  await expect(page.locator(".tool-error")).toHaveCount(0);
+});
+
+test("thermal canvas maps replayed tables into a live hysteresis alarm", async ({ page, request }) => {
+  await loadExample(request, "thermal-detective");
+  await page.goto("/");
+  const chamber = page.frameLocator('iframe[title="Sandboxed application preview"]');
+  await expect(chamber.locator("#alarm")).toHaveText("NORMAL");
+  await page.getByRole("button", { name: "Alarm latched · 6.00s", exact: true }).click();
+  await expect(chamber.locator("#temp")).toHaveText("63.0°C");
+  await expect(chamber.locator("#alarm")).toHaveText("OVERHEAT / LATCHED");
+  await page.getByRole("button", { name: "Cooling band · 9.00s", exact: true }).click();
+  await expect(chamber.locator("#temp")).toHaveText("59.0°C");
+  await expect(chamber.locator("#alarm")).toHaveText("OVERHEAT / LATCHED");
+  await page.getByRole("button", { name: "Recovery · 10.00s", exact: true }).click();
+  await expect(chamber.locator("#alarm")).toHaveText("NORMAL");
+});
+
 test("starter entry is visible and dismissing the hint persists", async ({ page, request }) => {
   await loadExample(request, "chart-studio");
   await page.goto("/");
@@ -28,7 +90,7 @@ test("practical examples are discoverable and saved chart, diff, receipt, and ta
   await page.goto("/");
   await page.getByRole("button", { name: "Graph files", exact: true }).click();
   await page.getByRole("button", { name: "Examples", exact: false }).click();
-  for (const name of ["CSV Cleanup & Report", "Compare Document Revisions", "Meeting Action Items", "Receipt Expense Report", "Sensor Readings & Analysis", "API Response Report", "OCR Studio", "Media Transcoder"]) {
+  for (const name of ["Aurora Instrument", "Thermal Detective", "CSV Cleanup & Report", "Compare Document Revisions", "Meeting Action Items", "Receipt Expense Report", "Sensor Readings & Analysis", "API Response Report", "OCR Studio", "Media Transcoder"]) {
     await expect(page.getByRole("button").filter({ has: page.getByText(name, { exact: true }) })).toBeVisible();
   }
   await page.goto("/workspace/?id=csv-chart");

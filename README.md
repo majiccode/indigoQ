@@ -266,6 +266,8 @@ Additional mini-apps are available from the workspace type picker. See the
 | **Shared Controls** | Named numeric sliders, toggles, selects, colors, text, and trigger buttons. Edit definitions as JSON. Connect to Math Lab, Simulation, Audio, Playground, Dashboard, or a recording Timeline. |
 | **Simulation Lab** | Spring, pendulum, orbit, predator/prey, and epidemic simulations; play/pause, time scrubber, draggable initial displacement for spring/pendulum. **Capture data** publishes a table. |
 | **Timeline / Sequencer** | Linear numeric parameter tracks, looping, scrubbing, and 10 Hz recording of incoming controls into a table. **Reset / release controls** returns control to connected manual knobs. |
+| **Signal Loom** | Map the latest numeric table row, text/JSON values, or controls into named downstream parameters. Scaling, inversion, editable response curves, 20 Hz smoothing, threshold toggles with hysteresis, and color gradients. |
+| **Time Machine** | Record a connected source's text, full table snapshots, and controls. Scrub, bookmark, and replay at 0.25–4× speed; export/import recording JSON and download a frame-index CSV. Recording and playback start explicitly. |
 | **HTML Playground** | HTML/CSS/JavaScript editor and sandboxed iframe. **Run preview** executes the current document. Import generated HTML from Ollama/TextEditor. Connected controls/data arrive as `indigoq:input` events. `indigoQ.publish({text, table: {columns, rows}})` offers output; **Accept output** publishes it to the graph. |
 | **Audio / Signal Lab** | Sine/square/triangle/sawtooth and connected-equation waveforms, live frequency/gain/cutoff, enabled toggle, low-pass filter, oscilloscope/spectrum, synth recording, and connected audio-file playback. Start and recording require explicit clicks. |
 | **Audio / Video Transcoder** | Local FFmpeg wrapper: extract audio from video, convert between MP3/WAV/AAC/OGG/FLAC and MP4/WebM/MKV, or trim clips by start/duration. Pick a connected media file or drop a local one, then **Transcode**; output downloads and saves into connected FileWorkspaces. Requires FFmpeg installed on the backend host. |
@@ -464,6 +466,8 @@ The app header provides **Save JSON**, **Load JSON**, and **Examples**:
   load. Loading requires the backend API. Save your current graph before switching.
 - **Examples** loads a prewired graph or downloads its JSON. Each example includes
   a **Start here** editor with instructions:
+  - **Aurora Instrument:** gesture controls → Time Machine → Signal Loom → a luminous interactive stage and optional synth. Replay a saved 12-second performance or record your own.
+  - **Thermal Detective:** replay a synthetic overheating incident with bookmarks, historical table snapshots, color mapping, and an alarm that demonstrates hysteresis. No hardware needed.
   - **Oscillator Lab:** equation editor → live parameter knobs and plots → sampled table.
   - **Measured vs. Model:** embedded CSV → editable measurements → model/scatter comparison.
   - **Local AI Studio:** Ollama → equation editor → plot, and context → JSON extraction → table.

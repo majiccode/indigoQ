@@ -1,0 +1,60 @@
+{
+  "format": "indigoq",
+  "version": 1,
+  "graph": {
+    "workspaces": [
+      {
+        "id": "aurora-notes", "name": "Start here — Aurora Instrument", "type": "text-editor",
+        "x": 0, "y": 0, "width": 440, "height": 580, "contents": [],
+        "editor": { "name": "aurora-guide.md", "sourceWorkspaceId": null, "sourceFileId": null, "text": "AURORA INSTRUMENT\n\nTurn gestures into light and sound. No hardware, AI, or network needed.\n\n1. Open Aurora Stage fullscreen to see the preloaded still.\n2. In Performance Tape, click Play. A 12-second sample performance is already loaded. The aurora responds through Signal Loom.\n3. Optional: click Start audio in Soft Synth. Sound never starts automatically. Stop audio when finished.\n4. Scrub the tape or jump to Quiet / Bloom / Afterglow bookmarks. Try 0.5× or 2× replay.\n\nMAKE YOUR OWN\nClick New recording in Performance Tape (this replaces the demo), then move the breath and energy sliders in Gesture Controls. Stop when finished, then Play your performance.\n\nEXPERIMENT\nIn Gesture → Light & Sound, expand a mapping. Change its response curve or smoothing. Map the same gesture to several destinations: breath drives pitch, size, and color; energy drives brightness and gain.\n\nRelease outputs clears the tape's signals; the stage falls back to its idle look. Export recording downloads your performance and exposes the JSON in Performance Files.\n\nSave JSON in the app header preserves the whole canvas." }
+      },
+      {
+        "id": "aurora-gestures", "name": "Gesture Controls", "type": "controls",
+        "x": 0, "y": 660, "width": 440, "height": 350, "contents": [],
+        "tool": { "kind": "controls", "settings": {}, "text": "[{\"name\":\"breath\",\"type\":\"number\",\"value\":35,\"min\":0,\"max\":100,\"step\":1},{\"name\":\"energy\",\"type\":\"number\",\"value\":25,\"min\":0,\"max\":100,\"step\":1}]", "output": "{\"breath\":35,\"energy\":25}" }
+      },
+      {
+        "id": "aurora-tape", "name": "Performance Tape", "type": "time-machine", "autoUpdate": true,
+        "x": 520, "y": 0, "width": 540, "height": 650, "contents": [],
+        "tool": {
+          "kind": "time-machine", "settings": { "sourceId": "aurora-gestures", "interval": 100, "speed": 1, "loop": true, "time": 0, "engaged": true, "controls": "{\"breath\":15,\"energy\":10}" },
+          "text": "{\"version\":1,\"sourceName\":\"Gesture Controls — demo performance\",\"frames\":[{\"time\":0,\"text\":\"Quiet — a small cool glow\",\"table\":null,\"controls\":{\"breath\":15,\"energy\":10}},{\"time\":2,\"text\":\"Inhale — opening\",\"table\":null,\"controls\":{\"breath\":35,\"energy\":30}},{\"time\":4,\"text\":\"Rise — gathering light\",\"table\":null,\"controls\":{\"breath\":65,\"energy\":55}},{\"time\":6,\"text\":\"Bloom — full expression\",\"table\":null,\"controls\":{\"breath\":95,\"energy\":90}},{\"time\":8,\"text\":\"Drift — suspended\",\"table\":null,\"controls\":{\"breath\":70,\"energy\":65}},{\"time\":10,\"text\":\"Afterglow — returning\",\"table\":null,\"controls\":{\"breath\":40,\"energy\":35}},{\"time\":12,\"text\":\"Quiet — ready for the next breath\",\"table\":null,\"controls\":{\"breath\":15,\"energy\":10}}],\"bookmarks\":[{\"name\":\"Quiet\",\"time\":0},{\"name\":\"Bloom\",\"time\":6},{\"name\":\"Afterglow\",\"time\":10}]}",
+          "output": "Quiet — a small cool glow", "table": null
+        }
+      },
+      {
+        "id": "aurora-loom", "name": "Gesture → Light & Sound", "type": "signal-loom", "autoUpdate": true,
+        "x": 1140, "y": 0, "width": 570, "height": 780, "contents": [],
+        "tool": {
+          "kind": "signal-loom", "settings": { "sourceId": "aurora-tape" },
+          "text": "[{\"name\":\"frequency\",\"input\":\"breath\",\"inputMin\":0,\"inputMax\":100,\"outputMin\":110,\"outputMax\":440,\"smoothing\":0.85,\"curve\":[[0,0],[0.5,0.25],[1,1]]},{\"name\":\"size\",\"input\":\"breath\",\"inputMin\":0,\"inputMax\":100,\"outputMin\":0.5,\"outputMax\":1.25,\"smoothing\":0.9},{\"name\":\"color\",\"input\":\"breath\",\"mode\":\"color\",\"inputMin\":0,\"inputMax\":100,\"lowColor\":\"#38bdf8\",\"highColor\":\"#f472b6\",\"smoothing\":0.9},{\"name\":\"brightness\",\"input\":\"energy\",\"inputMin\":0,\"inputMax\":100,\"outputMin\":0.3,\"outputMax\":1,\"smoothing\":0.9},{\"name\":\"gain\",\"input\":\"energy\",\"inputMin\":0,\"inputMax\":100,\"outputMin\":0.015,\"outputMax\":0.08,\"smoothing\":0.9}]",
+          "output": "{\"frequency\":134.75,\"size\":0.6125,\"color\":\"#54b2ee\",\"brightness\":0.37,\"gain\":0.0215}"
+        }
+      },
+      {
+        "id": "aurora-stage", "name": "Aurora Stage — open fullscreen", "type": "playground", "autoUpdate": true,
+        "x": 1790, "y": 0, "width": 720, "height": 780, "contents": [],
+        "tool": {
+          "kind": "playground", "settings": {}, "output": "",
+          "text": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><style>*{box-sizing:border-box}body{margin:0;background:#080e20;color:#e2e8f0;font:14px system-ui;text-align:center;padding:24px}h1{font-size:13px;letter-spacing:.35em;color:#94a3b8}svg{width:100%;max-height:300px}#orb{transform-origin:250px 150px;transition:transform .12s,opacity .12s;color:#54b2ee;filter:drop-shadow(0 0 15px currentColor)}.ring{fill:none;stroke:currentColor;stroke-width:2}#readout{font-variant-numeric:tabular-nums;color:#cbd5e1}small{color:#94a3b8}</style><h1>A U R O R A</h1><svg viewBox=\"0 0 500 300\" role=\"img\" aria-label=\"A luminous flower that responds to recorded gestures\"><defs><radialGradient id=\"halo\"><stop stop-color=\"currentColor\" stop-opacity=\".6\"/><stop offset=\"1\" stop-color=\"currentColor\" stop-opacity=\"0\"/></radialGradient></defs><g id=\"orb\" style=\"transform:scale(.6125);opacity:.37\"><circle cx=\"250\" cy=\"150\" r=\"135\" fill=\"url(#halo)\"/><ellipse class=\"ring\" cx=\"250\" cy=\"150\" rx=\"110\" ry=\"45\"/><ellipse class=\"ring\" cx=\"250\" cy=\"150\" rx=\"110\" ry=\"45\" transform=\"rotate(60 250 150)\"/><ellipse class=\"ring\" cx=\"250\" cy=\"150\" rx=\"110\" ry=\"45\" transform=\"rotate(120 250 150)\"/><circle cx=\"250\" cy=\"150\" r=\"16\" fill=\"currentColor\"/></g></svg><p id=\"readout\">135 Hz · light 37%</p><small>Play Performance Tape, or record your own gestures.<br>Sound is optional: click Start audio in Soft Synth.</small><script>addEventListener('indigoq:input',e=>{const c=e.detail.controls||{},size=Number(c.size??.6),light=Number(c.brightness??.35),orb=document.getElementById('orb');orb.style.transform='scale('+size+')';orb.style.opacity=String(light);orb.style.color=String(c.color??'#38bdf8');document.getElementById('readout').textContent=Math.round(Number(c.frequency??110))+' Hz · light '+Math.round(light*100)+'%'})</script></html>"
+        }
+      },
+      {
+        "id": "aurora-audio", "name": "Soft Synth — optional sound", "type": "audio-lab", "autoUpdate": true,
+        "x": 1790, "y": 860, "width": 720, "height": 470, "contents": [],
+        "tool": { "kind": "audio-lab", "settings": { "waveform": "sine", "frequency": 110, "gain": 0.02, "cutoff": 1200 }, "text": "", "output": "" }
+      },
+      {
+        "id": "aurora-files", "name": "Performance Files", "type": "content-source",
+        "x": 520, "y": 730, "width": 540, "height": 350, "contents": []
+      }
+    ],
+    "wires": [
+      { "id": "aurora-input", "source": "aurora-gestures", "sourcePort": { "side": "right", "t": 0.3 }, "target": "aurora-tape", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "aurora-map", "source": "aurora-tape", "sourcePort": { "side": "right", "t": 0.4 }, "target": "aurora-loom", "targetPort": { "side": "left", "t": 0.4 } },
+      { "id": "aurora-light", "source": "aurora-loom", "sourcePort": { "side": "right", "t": 0.3 }, "target": "aurora-stage", "targetPort": { "side": "left", "t": 0.3 } },
+      { "id": "aurora-sound", "source": "aurora-loom", "sourcePort": { "side": "right", "t": 0.8 }, "target": "aurora-audio", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "aurora-export", "source": "aurora-tape", "sourcePort": { "side": "bottom", "t": 0.5 }, "target": "aurora-files", "targetPort": { "side": "top", "t": 0.5 } }
+    ]
+  }
+}

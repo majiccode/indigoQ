@@ -1,0 +1,62 @@
+{
+  "format": "indigoq",
+  "version": 1,
+  "graph": {
+    "workspaces": [
+      {
+        "id": "thermal-notes", "name": "Start here — Thermal Detective", "type": "text-editor",
+        "x": 0, "y": 0, "width": 450, "height": 600, "contents": [],
+        "editor": { "name": "incident-guide.md", "sourceWorkspaceId": null, "sourceFileId": null, "text": "THERMAL DETECTIVE\n\nA synthetic bench experiment: a cooling fan fails, the chamber overheats, then recovers. No real device or network required.\n\n1. Open Chamber Status fullscreen. The initial reading is already loaded.\n2. Click Play in Incident Recorder. Watch the temperature history and status change.\n3. Jump to Fan failure (3s), Alarm latched (6s), or Recovery (10s). Try replay at 0.5×.\n4. Expand overheat in Temperature → Status. It turns ON above 62°C, stays ON at 59°C, then turns OFF below 58°C. That is hysteresis: noisy values near 60°C do not chatter.\n5. Set hysteresis to 0 and replay to compare the behavior.\n\nThe saved demo includes text notes, growing table snapshots, and fanEnabled controls. Signal Loom maps temperature into a color, percentage meter, and alarm. The stage also reads the original recorded text and fan state.\n\nRECORD A NEW EXPERIMENT\nClick New recording (replaces the incident), then move temperatureC and toggle fanEnabled in Bench Controls. Stop and replay. No hardware needed.\n\nBookmarked historical frames can be inspected independently. Export recording publishes JSON in Incident Files; frame-index CSV summarizes the capture.\n\nHysteresis has memory: jumping directly to 59°C from a cold state leaves the alarm OFF; replaying down from the peak keeps it ON. Compare both paths." }
+      },
+      {
+        "id": "thermal-input", "name": "Bench Controls — record your own", "type": "controls",
+        "x": 0, "y": 680, "width": 450, "height": 350, "contents": [],
+        "tool": { "kind": "controls", "settings": {}, "text": "[{\"name\":\"temperatureC\",\"type\":\"number\",\"value\":25,\"min\":20,\"max\":90,\"step\":0.5},{\"name\":\"fanEnabled\",\"type\":\"toggle\",\"value\":true}]", "output": "{\"temperatureC\":25,\"fanEnabled\":true}" }
+      },
+      {
+        "id": "thermal-tape", "name": "Incident Recorder", "type": "time-machine", "autoUpdate": true,
+        "x": 530, "y": 0, "width": 560, "height": 720, "contents": [],
+        "tool": {
+          "kind": "time-machine", "settings": { "sourceId": "thermal-input", "interval": 250, "speed": 1, "loop": false, "time": 0, "engaged": true, "controls": "{\"fanEnabled\":true}" },
+          "text": "{\"version\":1,\"sourceName\":\"Synthetic chamber incident\",\"frames\":[{\"time\":0,\"text\":\"Baseline — cooling fan operating normally.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"]]},\"controls\":{\"fanEnabled\":true}},{\"time\":2,\"text\":\"Warm-up — temperature rising slowly.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"]]},\"controls\":{\"fanEnabled\":true}},{\"time\":3,\"text\":\"Fan failure — airflow lost.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"],[\"3\",\"45\"]]},\"controls\":{\"fanEnabled\":false}},{\"time\":5,\"text\":\"Near threshold — 61°C, not yet above the 62°C ON edge.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"],[\"3\",\"45\"],[\"5\",\"61\"]]},\"controls\":{\"fanEnabled\":false}},{\"time\":6,\"text\":\"Alarm latched — temperature crossed the upper edge.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"],[\"3\",\"45\"],[\"5\",\"61\"],[\"6\",\"63\"]]},\"controls\":{\"fanEnabled\":false}},{\"time\":7,\"text\":\"Peak — cooling fan restored at 78°C.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"],[\"3\",\"45\"],[\"5\",\"61\"],[\"6\",\"63\"],[\"7\",\"78\"]]},\"controls\":{\"fanEnabled\":true}},{\"time\":9,\"text\":\"Cooling — 59°C remains inside the hysteresis band; alarm stays ON.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"],[\"3\",\"45\"],[\"5\",\"61\"],[\"6\",\"63\"],[\"7\",\"78\"],[\"9\",\"59\"]]},\"controls\":{\"fanEnabled\":true}},{\"time\":10,\"text\":\"Recovery — below 58°C, alarm clears.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"],[\"3\",\"45\"],[\"5\",\"61\"],[\"6\",\"63\"],[\"7\",\"78\"],[\"9\",\"59\"],[\"10\",\"55\"]]},\"controls\":{\"fanEnabled\":true}},{\"time\":12,\"text\":\"Stable — chamber returning to ambient temperature.\",\"table\":{\"kind\":\"data-table\",\"columns\":[\"time\",\"temperatureC\"],\"rows\":[[\"0\",\"25\"],[\"2\",\"35\"],[\"3\",\"45\"],[\"5\",\"61\"],[\"6\",\"63\"],[\"7\",\"78\"],[\"9\",\"59\"],[\"10\",\"55\"],[\"12\",\"30\"]]},\"controls\":{\"fanEnabled\":true}}],\"bookmarks\":[{\"name\":\"Fan failure\",\"time\":3},{\"name\":\"Alarm latched\",\"time\":6},{\"name\":\"Cooling band\",\"time\":9},{\"name\":\"Recovery\",\"time\":10}]}",
+          "output": "Baseline — cooling fan operating normally.", "table": { "kind": "data-table", "columns": ["time", "temperatureC"], "rows": [["0", "25"]] }
+        }
+      },
+      {
+        "id": "thermal-loom", "name": "Temperature → Status", "type": "signal-loom", "autoUpdate": true,
+        "x": 1170, "y": 0, "width": 550, "height": 740, "contents": [],
+        "tool": {
+          "kind": "signal-loom", "settings": { "sourceId": "thermal-tape" },
+          "text": "[{\"name\":\"overheat\",\"input\":\"temperatureC\",\"mode\":\"toggle\",\"inputMin\":20,\"inputMax\":100,\"threshold\":0.5,\"hysteresis\":0.05,\"smoothing\":0},{\"name\":\"color\",\"input\":\"temperatureC\",\"mode\":\"color\",\"inputMin\":20,\"inputMax\":80,\"lowColor\":\"#38bdf8\",\"highColor\":\"#fb7185\",\"smoothing\":0.7},{\"name\":\"heatPercent\",\"input\":\"temperatureC\",\"inputMin\":20,\"inputMax\":80,\"outputMin\":0,\"outputMax\":100,\"smoothing\":0}]",
+          "output": "{\"overheat\":false,\"color\":\"#48b7ee\",\"heatPercent\":8.333333}"
+        }
+      },
+      {
+        "id": "thermal-stage", "name": "Chamber Status — open fullscreen", "type": "playground", "autoUpdate": true,
+        "x": 1800, "y": 0, "width": 740, "height": 740, "contents": [],
+        "tool": {
+          "kind": "playground", "settings": {}, "output": "",
+          "text": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><style>body{margin:0;padding:24px;background:#0b1220;color:#e2e8f0;font:14px system-ui}h1{font-size:12px;letter-spacing:.25em;color:#94a3b8}#temp{font-size:64px;font-weight:700;color:#48b7ee}#alarm{display:inline-block;padding:8px 14px;border:1px solid #334155;border-radius:20px;margin:12px 0}.track{height:12px;background:#1e293b;border-radius:8px;overflow:hidden}#fill{height:100%;width:8.33%;background:#48b7ee;transition:width .1s,background .1s}#note{line-height:1.6;min-height:44px;color:#cbd5e1}#fan,small{color:#94a3b8}</style><h1>CHAMBER / INCIDENT REPLAY</h1><div id=\"temp\">25.0°C</div><div class=\"track\"><div id=\"fill\"></div></div><div id=\"alarm\" role=\"status\">NORMAL</div><p id=\"fan\">Cooling fan: ON</p><p id=\"note\">Baseline — cooling fan operating normally.</p><small>Alarm ON ≥62°C · OFF &lt;58°C<br>Play Incident Recorder; compare the Cooling band bookmark reached from cold vs. from the peak.</small><script>addEventListener('indigoq:input',e=>{const c=e.detail.controls||{},source=e.detail.sources.find(s=>s.id==='thermal-tape'),table=source?.table,row=table?.rows.at(-1),column=table?.columns.indexOf('temperatureC')??-1,temp=row&&column>=0?Number(row[column]):Number(c.temperatureC??25),color=String(c.color??'#48b7ee');document.getElementById('temp').textContent=temp.toFixed(1)+'°C';document.getElementById('temp').style.color=color;const fill=document.getElementById('fill');fill.style.width=Number(c.heatPercent??0)+'%';fill.style.background=color;const alarm=document.getElementById('alarm');alarm.textContent=c.overheat?'OVERHEAT / LATCHED':'NORMAL';alarm.style.background=c.overheat?'#9f1239':'#132c29';document.getElementById('fan').textContent='Cooling fan: '+(c.fanEnabled===false?'OFF':'ON');document.getElementById('note').textContent=source?.text||'Outputs released — replay or record a new experiment.'})</script></html>"
+        }
+      },
+      {
+        "id": "thermal-dashboard", "name": "Historical Trace & Signals", "type": "dashboard", "autoUpdate": true,
+        "x": 1170, "y": 820, "width": 780, "height": 620, "contents": [],
+        "tool": { "kind": "dashboard", "settings": {}, "text": "Incident evidence — selected historical frame", "output": "" }
+      },
+      {
+        "id": "thermal-files", "name": "Incident Files", "type": "content-source",
+        "x": 530, "y": 800, "width": 560, "height": 360, "contents": []
+      }
+    ],
+    "wires": [
+      { "id": "thermal-input-tape", "source": "thermal-input", "sourcePort": { "side": "right", "t": 0.3 }, "target": "thermal-tape", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "thermal-tape-loom", "source": "thermal-tape", "sourcePort": { "side": "right", "t": 0.3 }, "target": "thermal-loom", "targetPort": { "side": "left", "t": 0.3 } },
+      { "id": "thermal-loom-stage", "source": "thermal-loom", "sourcePort": { "side": "right", "t": 0.3 }, "target": "thermal-stage", "targetPort": { "side": "left", "t": 0.3 } },
+      { "id": "thermal-tape-stage", "source": "thermal-tape", "sourcePort": { "side": "top", "t": 0.7 }, "target": "thermal-stage", "targetPort": { "side": "top", "t": 0.5 } },
+      { "id": "thermal-tape-dashboard", "source": "thermal-tape", "sourcePort": { "side": "right", "t": 0.8 }, "target": "thermal-dashboard", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "thermal-loom-dashboard", "source": "thermal-loom", "sourcePort": { "side": "bottom", "t": 0.5 }, "target": "thermal-dashboard", "targetPort": { "side": "top", "t": 0.5 } },
+      { "id": "thermal-export", "source": "thermal-tape", "sourcePort": { "side": "bottom", "t": 0.4 }, "target": "thermal-files", "targetPort": { "side": "top", "t": 0.4 } }
+    ]
+  }
+}

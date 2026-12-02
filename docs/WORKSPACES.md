@@ -25,6 +25,72 @@ drafts, settings, and files. Tool-specific exports save only the selected design
 or published result. **Load JSON** in the header replaces the canvas; import/drop
 actions inside a workspace affect that tool instead.
 
+## Signal Loom
+
+Load **Examples → Aurora Instrument** for a gesture-to-light-and-sound canvas,
+or **Thermal Detective** for a bookmarked sensor incident with a hysteresis alarm.
+Both include saved 12-second recordings and editable controls; no hardware or AI
+is needed. Click **Play** in the Time Machine workspace to start replay. Aurora's
+sound is optional and requires a separate **Start audio** click.
+
+Connect **BLE Explorer / Data Table / Shared Controls → Signal Loom**, then
+connect its controls output to Audio Lab, Simulation, World Builder, Shared
+Controls, HTML Playground, or Dashboard. Choose a connected source and click
+**Add mapping**. Each mapping selects an input and a named output parameter.
+
+- Tables use the latest row. Text accepts a numeric scalar or a flat JSON object.
+  Numeric controls and booleans are also accepted. Table cells take precedence
+  over same-named controls/text values. Blank or missing inputs release their
+  mapped output.
+- Set `inputMin`/`inputMax` to the expected measurement range. Values are clamped
+  to that range. **Invert input** reverses the normalized signal.
+- **Number** scales to `outputMin`/`outputMax`; reversed output ranges are allowed.
+- **Color gradient** blends two hex colors. Use an output name like `color` that
+  the destination understands.
+- **Threshold toggle** compares the normalized signal with `threshold`.
+  `hysteresis` creates a band around the threshold: a false value turns on above
+  the upper edge, and a true value turns off below the lower edge.
+- Response curves use ordered normalized `[x,y]` points. **Add curve point**
+  inserts a bend in the largest gap; edit its X/Y fields to shape the response.
+  Endpoint X values remain 0 and 1; Y values may rise or fall.
+- `smoothing` is 0–0.99: 0 responds immediately, larger values settle gradually.
+  Mapping runs at 20 Hz with header **Auto-update** enabled. Disable it and click
+  **Map now** for an explicit snapshot.
+
+Mappings are saved in the graph; **Mapping JSON** supports copying and applying
+complete definitions. Output names must match destination controls: for example,
+map `heartRate` (60–160) to Audio Lab `frequency` (100–1000), or map a temperature
+reading to World Builder `rx`. Live controls publish immediately; saved outputs
+are updated at most once per second and included when saving the canvas.
+
+## Time Machine
+
+Connect a text/table/control source, select it, and click **New recording**.
+This replaces the previous recording and bookmarks. The source selector and
+sampling settings are locked while recording; **Stop** ends capture. Each frame
+contains elapsed seconds, text, the full current table, and named controls.
+Sampling intervals range from 100 ms to 1 s. Captures stop automatically at
+2,000 frames or approximately 4 million serialized characters; large table
+snapshots reach the size limit sooner.
+
+Scrub the time slider to publish a historical frame, or click **Play** to replay
+at 0.25×, 0.5×, 1×, 2×, or 4× speed. Enable **Loop replay** to repeat the capture.
+Replay holds the latest frame at or before the selected time; it does not
+interpolate values. **Pause**/**Stop** preserve the current output.
+**Release outputs** clears published text/table/controls while retaining the
+recording. Bookmarks name moments; click a bookmark to seek or its × to remove it.
+
+**Export recording** downloads versioned JSON and publishes it as a file to
+connected FileWorkspaces. **Export frame index CSV** downloads a summary with
+time, text, row count, and controls. Import a recording JSON file or paste it
+under **Import recording**. Recordings, bookmarks, selected frame, and exported
+files persist with the graph. Active recording/playback never starts on reload.
+
+Example: **BLE Explorer → Time Machine → Signal Loom → Audio Lab / World
+Builder** records a real signal and later turns its replay into sound or motion.
+Connect **Time Machine → Dashboard / Chart Studio / Document Preview** to inspect
+historical tables and text without persisting every playback tick.
+
 ## ASCII Art
 
 Connect **FileWorkspace → ASCII Art** for images or **Data Table / Math Lab →

@@ -8,6 +8,7 @@ export const STUDIO_NAMES: Record<StudioKind, string> = {
   timeline: "Timeline / Sequencer", dashboard: "Dashboard", "chart-studio": "Chart Studio", "speech-to-text": "Speech to Text", "text-to-speech": "Text to Speech", "system-monitor": "System Monitor",   "electronic-workspace": "Electronic Workshop", "model-workspace": "3D Modeler", "world-workspace": "World Builder",
   "ocr": "OCR / Document Extractor",
   "python-sandbox": "Python Sandbox",
+  "signal-loom": "Signal Loom", "time-machine": "Time Machine",
 };
 export const PYTHON_SANDBOX_EXAMPLE = `# %% Imports
 import math
@@ -109,11 +110,21 @@ export function savedControls(graph: Graph, id: string, visited = new Set<string
     if (seen.has(source.id)) continue;
     if (source.tool?.kind === "controls") {
       try { Object.assign(values, Object.fromEntries(parseControls(source.tool.text).map((control) => [control.name, control.value])), savedControls(graph, source.id, seen)); } catch {}
-    } else if (source.tool?.kind === "timeline" || source.tool?.kind === "ambient-mood") {
-      try { Object.assign(values, JSON.parse(source.tool.output || "{}")); } catch {}
-    }
+    } else Object.assign(values, workspaceControls(source));
   }
   return values;
+}
+
+export function workspaceControls(workspace: Workspace): Record<string, ControlValue> {
+  const tool = workspace.tool;
+  try {
+    if (tool?.kind === "controls") return Object.fromEntries(parseControls(tool.text).map((item) => [item.name, item.value]));
+    if (tool?.kind === "timeline" || tool?.kind === "ambient-mood" || tool?.kind === "signal-loom" || tool?.kind === "time-machine") {
+      const data: unknown = JSON.parse(tool.kind === "time-machine" ? String(tool.settings.controls ?? "{}") : tool.output || "{}");
+      if (data && typeof data === "object" && !Array.isArray(data)) return Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value)))) as Record<string, ControlValue>;
+    }
+  } catch {}
+  return {};
 }
 
 export function selectPath(value: unknown, path: string): unknown {

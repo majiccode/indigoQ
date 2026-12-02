@@ -34,6 +34,128 @@ const { cExp, cMul, compileComplexExpression, complex, evaluateLinearAlgebra, fo
 const { speechResults, appendSpeech } = load("speech");
 const { transformInput } = load("transform");
 const { autoUpdateEnabled, incomingSnapshot } = load("autoUpdate");
+const { DEFAULT_MAPPING, parseMappings, numericSignals, mapSignal, curveValue } = load("signalLoom");
+const { emptyRecording, parseRecording, appendFrame, frameAt, recordingIndex, MAX_RECORDING_FRAMES } = load("timeMachine");
+
+test("Signal Loom clamps, bends, inverts, smooths, and maps numeric data", () => {
+  const mapping = { ...DEFAULT_MAPPING, input: "heartRate", inputMin: 60, inputMax: 160, outputMin: 100, outputMax: 1000 };
+  assert.equal(mapSignal(mapping, 110).value, 550);
+  assert.equal(mapSignal(mapping, 0).value, 100);
+  assert.equal(mapSignal(mapping, 200).value, 1000);
+  assert.equal(mapSignal({ ...mapping, invert: true }, 85).value, 775);
+  assert.ok(Math.abs(curveValue([[0, 0], [0.5, 0.2], [1, 1]], 0.75) - 0.6) < 1e-12);
+  assert.equal(mapSignal({ ...mapping, smoothing: 0.5 }, 160, mapSignal(mapping, 60)).value, 550);
+  assert.deepEqual(numericSignals({ columns: ["heartRate", "missing"], rows: [["90", "4"], ["110", " "]] }, '{"temperature":23,"bad":"no"}', { enabled: true }), { temperature: 23, enabled: 1, heartRate: 110 });
+  assert.deepEqual(numericSignals(null, "12.5", {}), { value: 12.5 });
+  assert.deepEqual(numericSignals(null, "", {}), {});
+});
+
+test("Signal Loom hysteresis prevents threshold chatter and colors interpolate", () => {
+  const mapping = { ...DEFAULT_MAPPING, mode: "toggle", threshold: 0.5, hysteresis: 0.2 };
+  const off = mapSignal(mapping, 40);
+  assert.equal(mapSignal(mapping, 55, off).value, false);
+  const on = mapSignal(mapping, 65, off);
+  assert.equal(on.value, true);
+  assert.equal(mapSignal(mapping, 45, on).value, true);
+  assert.equal(mapSignal(mapping, 35, on).value, false);
+  assert.equal(mapSignal({ ...DEFAULT_MAPPING, mode: "color", lowColor: "#000000", highColor: "#ffffff" }, 50).value, "#808080");
+  assert.equal(parseMappings(JSON.stringify([DEFAULT_MAPPING]))[0].name, "frequency");
+  for (const change of [{ inputMax: 0 }, { smoothing: 1 }, { threshold: -1 }, { curve: [[0, 0], [0, 1]] }, { lowColor: "red" }, { name: "bad name" }]) assert.throws(() => parseMappings(JSON.stringify([{ ...DEFAULT_MAPPING, ...change }])));
+  assert.throws(() => parseMappings(JSON.stringify([DEFAULT_MAPPING, DEFAULT_MAPPING])), /unique/);
+});
+
+test("Time Machine captures immutable snapshots and replays the latest historical frame", () => {
+  const input = { text: "first", table: { kind: "data-table", columns: ["value"], rows: [["10"]] }, controls: { frequency: 100, color: "#ffffff", enabled: true } };
+  let recording = appendFrame({ ...emptyRecording(), sourceName: "Sensor" }, input, 0);
+  input.table.rows[0][0] = "20";
+  recording = appendFrame(recording, { ...input, text: "second", controls: { frequency: 200 } }, 1);
+  recording = { ...recording, bookmarks: [{ name: "Peak", time: 1 }] };
+  assert.equal(recording.frames[0].table.rows[0][0], "10");
+  assert.equal(frameAt(recording, 0.9).text, "first");
+  assert.equal(frameAt(recording, 1).text, "second");
+  assert.equal(frameAt(recording, 20).controls.frequency, 200);
+  assert.equal(frameAt(emptyRecording(), 0), null);
+  assert.deepEqual(parseRecording(JSON.stringify(recording)), recording);
+  assert.equal(recordingIndex(recording).rows[1][0], "1");
+  const source = { id: "replay", contents: [], tool: { kind: "time-machine", output: "second", table: recording.frames[1].table, settings: { controls: JSON.stringify(recording.frames[1].controls) } } };
+  const graph = { workspaces: [source], wires: [{ source: "replay", target: "consumer" }] };
+  assert.deepEqual(savedControls(graph, "consumer"), { frequency: 200 });
+  assert.equal(workspaceText(source), "second");
+  assert.deepEqual(workspaceTable(source, graph), recording.frames[1].table);
+  assert.deepEqual(savedControls({ workspaces: [{ ...source, tool: { kind: "signal-loom", output: '{"rx":30}', settings: {} } }], wires: graph.wires }, "consumer"), { rx: 30 });
+});
+
+test("Time Machine rejects corrupt, oversized, and out-of-order captures", () => {
+  const frame = { time: 0, text: "", table: null, controls: {} };
+  const recording = { ...emptyRecording(), frames: [frame] };
+  for (const frames of [[{ ...frame, time: -1 }], [frame, { ...frame, time: -1 }], [{ ...frame, controls: { x: null } }], [{ ...frame, table: { kind: "data-table", columns: ["x"], rows: [[]] } }]]) assert.throws(() => parseRecording(JSON.stringify({ ...recording, frames })));
+  assert.throws(() => parseRecording(JSON.stringify({ ...recording, bookmarks: [{ name: "Future", time: 10 }] })), /bookmark/);
+  assert.throws(() => appendFrame({ ...recording, frames: Array(MAX_RECORDING_FRAMES).fill(frame) }, frame, 1), /full/);
+  assert.throws(() => appendFrame(recording, { ...frame, text: "x".repeat(4_000_000) }, 1), /size limit/);
+  assert.throws(() => appendFrame(recording, frame, -1), /time/);
+});
+
+test("live control snapshots release removed mappings without reviving saved values", () => {
+  const source = fs.readFileSync(new URL("../src/lib/studioRuntime.ts", import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const runtime = {};
+  new Function("exports", "require", compiled)(runtime, (name) => name === "react" ? { useSyncExternalStore() {} } : load(name.replace("./", "")));
+  const graph = { workspaces: [{ id: "loom", tool: { kind: "signal-loom", output: '{"frequency":400,"rx":20}' } }, { id: "consumer" }], wires: [{ source: "loom", target: "consumer" }] };
+  assert.deepEqual(runtime.connectedControls(graph, "consumer"), { frequency: 400, rx: 20 });
+  runtime.publishLive("loom", { controls: { frequency: 500 } });
+  assert.deepEqual(runtime.connectedControls(graph, "consumer"), { frequency: 500 });
+  runtime.publishLive("loom", { controls: {} });
+  assert.deepEqual(runtime.connectedControls(graph, "consumer"), {});
+  graph.workspaces[1].autoUpdate = false;
+  assert.deepEqual(runtime.connectedControls(graph, "consumer"), { frequency: 400, rx: 20 });
+  runtime.clearLive("loom");
+});
+
+test("Signal Loom examples have consistent saved frames and playable mapping pipelines", () => {
+  for (const [file, prefix] of [["aurora-instrument", "aurora"], ["thermal-detective", "thermal"]]) {
+    const graph = parseGraphFile(fs.readFileSync(new URL(`../public/examples/${file}.json`, import.meta.url), "utf8"));
+    const tape = graph.workspaces.find((w) => w.id === `${prefix}-tape`);
+    const loom = graph.workspaces.find((w) => w.id === `${prefix}-loom`);
+    const recording = parseRecording(tape.tool.text);
+    const first = frameAt(recording, tape.tool.settings.time);
+    assert.equal(first.text, tape.tool.output);
+    assert.deepEqual(first.table, tape.tool.table);
+    assert.deepEqual(first.controls, JSON.parse(tape.tool.settings.controls));
+    assert.equal(loom.tool.settings.sourceId, tape.id);
+    assert.ok(graph.wires.some((wire) => wire.source === tape.id && wire.target === loom.id));
+    const mappings = parseMappings(loom.tool.text);
+    const memory = {};
+    const valuesAt = new Map();
+    for (const frame of recording.frames) {
+      const inputs = numericSignals(frame.table, frame.text, frame.controls);
+      for (const mapping of mappings) {
+        assert.ok(Number.isFinite(inputs[mapping.input]), `${file}: missing ${mapping.input}`);
+        memory[mapping.name] = mapSignal(mapping, inputs[mapping.input], memory[mapping.name]);
+      }
+      valuesAt.set(frame.time, Object.fromEntries(Object.entries(memory).map(([name, value]) => [name, value.value])));
+    }
+    assert.deepEqual(JSON.parse(loom.tool.output), valuesAt.get(0));
+    assert.equal(recording.frames.at(-1).time, 12);
+    assert.ok(recording.bookmarks.length >= 3);
+    const controls = graph.workspaces.find((w) => w.id === tape.tool.settings.sourceId);
+    const gestures = Object.fromEntries(parseControls(controls.tool.text).map((control) => [control.name, control.value]));
+    const newInputs = numericSignals(null, "", gestures);
+    assert.ok(mappings.every((mapping) => Number.isFinite(newInputs[mapping.input])));
+    if (prefix === "aurora") {
+      assert.ok(valuesAt.get(6).frequency > valuesAt.get(0).frequency);
+      assert.ok(valuesAt.get(6).brightness > valuesAt.get(0).brightness);
+      assert.ok([...valuesAt.values()].every((value) => value.gain <= 0.08 && value.frequency >= 110 && value.frequency <= 440));
+    } else {
+      assert.equal(valuesAt.get(5).overheat, false);
+      assert.equal(valuesAt.get(6).overheat, true);
+      assert.equal(valuesAt.get(9).overheat, true);
+      assert.equal(valuesAt.get(10).overheat, false);
+      const noHysteresis = { ...mappings.find((mapping) => mapping.name === "overheat"), hysteresis: 0 };
+      assert.equal(mapSignal(noHysteresis, 61).value, true);
+      assert.equal(mapSignal(noHysteresis, 59, mapSignal(noHysteresis, 78)).value, false);
+    }
+  }
+});
 
 test("document previews select different shared files and publish text for comparison", () => {
   const first = { id: "first", name: "original.pdf", mimeType: "application/octet-stream", dataUrl: "data:application/pdf;base64,one" };
