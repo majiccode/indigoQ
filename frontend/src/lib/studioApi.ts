@@ -18,9 +18,15 @@ export async function scanBleDevices(signal?: AbortSignal): Promise<BackendBleDe
   return Array.isArray(result?.devices) ? result.devices as BackendBleDevice[] : [];
 }
 
-export async function studioRequest(path: string, body: unknown, signal?: AbortSignal) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function studioRequest<T = any>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${API_BASE}/api/studio/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
-  const result = await response.json();
-  if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-  return result;
+  let result: unknown;
+  try { result = await response.json(); } catch { result = { detail: `Backend error (${response.status})` }; }
+  if (!response.ok) {
+    const obj = result as { detail?: unknown } | null;
+    const detail = obj && typeof obj.detail === "string" ? obj.detail : `Backend error (${response.status})`;
+    throw new Error(detail);
+  }
+  return result as T;
 }

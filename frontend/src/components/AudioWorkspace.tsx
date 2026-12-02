@@ -19,7 +19,7 @@ export default function AudioWorkspace(props: TypedWorkspaceProps) {
   const volume = Math.min(0.5, Math.max(0, Number(controls.gain ?? app.state.settings.gain ?? 0.1)));
   const cutoff = Math.min(20000, Math.max(20, Number(controls.cutoff ?? app.state.settings.cutoff ?? 10000)));
   const waveform = String(app.state.settings.waveform ?? "sine");
-  const equationSource = app.sources.find((source) => source.type === "math-lab" || source.type === "text-editor");
+  const equationSource = app.sources.find((source) => workspaceText(source).trim());
   const equations = equationSource ? workspaceText(equationSource) : "";
   let waveError = "";
   if (waveform === "custom") {

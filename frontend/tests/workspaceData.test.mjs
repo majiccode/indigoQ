@@ -12,7 +12,7 @@ function load(name) {
 }
 const { compileExpression, parseMath } = load("mathEngine");
 const { contourField } = load("contour");
-const { parseTable, tableCSV, workspaceTable, workspaceText } = load("workspaceData");
+const { parseTable, tableCSV, workspaceTable, workspaceText, workspaceFiles, workspaceInputText } = load("workspaceData");
 const { documentSource, isPdf, pdfPageText } = load("documentData");
 const { parseGraphFile, serializeGraph } = load("graphFile");
 const { registerWorkspaceFlush, flushWorkspaces } = load("workspaceFlush");
@@ -394,6 +394,48 @@ test("CSV roundtrips quotes, Unicode, commas, multiline cells, and empty cells",
   assert.deepEqual(parseTable("\uFEFFx,y\r\n1,2\r\n3,4\r\n").rows, [["1", "2"], ["3", "4"]]);
   assert.throws(() => parseTable('x,y\n"oops,2'), /Unclosed/);
   assert.throws(() => parseTable("x\n1,2"), /more cells/);
+});
+
+test("table-producing workspaces supply JSON records to transforms and AI context", async () => {
+  const table = { kind: "data-table", columns: ["name", "value"], rows: [["sample", "2"], ["other", "3"]] };
+  const graph = { workspaces: [], wires: [] };
+  for (const kind of ["data-table", "chart-studio", "http-client", "model-bench", "ocr", "playground", "python-sandbox", "simulation", "sql", "timeline", "transform", "ble-explorer"]) {
+    const source = { type: kind, contents: [], tool: kind === "data-table" ? table : { kind, output: "", table } };
+    assert.equal(workspaceText(source), tableCSV(table), kind);
+    const input = workspaceInputText(source, graph);
+    assert.deepEqual(JSON.parse(input), [{ name: "sample", value: "2" }, { name: "other", value: "3" }], kind);
+    const result = await transformInput(input, { settings: { mode: "filter", path: "name", contains: "sample" } });
+    assert.deepEqual(result.table.rows, [["sample", "2"]], kind);
+  }
+  assert.equal(workspaceInputText({ type: "ollama", tool: { kind: "ollama", output: "Answer" } }, graph), "Answer");
+  const ocr = { type: "ocr", tool: { kind: "ocr", output: "Document transcript", table } };
+  assert.equal(workspaceInputText(ocr, graph), "Document transcript");
+  assert.deepEqual(JSON.parse(workspaceInputText(ocr, graph, true)), [{ name: "sample", value: "2" }, { name: "other", value: "3" }]);
+});
+
+test("every registered output can be resolved by compatible connected consumers", () => {
+  const registry = load("workspaceRegistry");
+  const source = fs.readFileSync(new URL("../src/components/workspaceTypes.ts", import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  new Function("exports", "require", compiled)({}, (name) => name === "@/lib/workspaceRegistry" ? registry : name === "@/lib/studio" ? load("studio") : { default: () => null });
+  const table = { kind: "data-table", columns: ["x", "y"], rows: [["1", "2"]] };
+  const file = { id: "file", name: "result.txt", mimeType: "text/plain", dataUrl: "data:text/plain;base64,eA==", size: 1 };
+  const definitions = registry.getWorkspaceTypes();
+  const workspaces = definitions.map(({ type }) => ({ id: type, type, contents: type === "content-source" ? [file] : [], editor: { text: "text" }, tool: type === "data-table" ? table : type === "math-lab" ? { kind: type, expressions: "y=x", parameters: {}, bounds: [0, 1, 0, 1] } : { kind: type, output: "text", text: '[{"name":"x","type":"number","value":2,"min":0,"max":5}]', table, files: [file] } }));
+  const graph = { workspaces, wires: [] };
+  for (const producer of definitions) {
+    const workspace = workspaces.find((item) => item.id === producer.type);
+    if (producer.outputs.includes("text")) assert.ok(workspaceText(workspace), producer.type);
+    if (producer.outputs.includes("table")) assert.ok(workspaceTable(workspace, graph), producer.type);
+    if (producer.outputs.includes("files")) assert.ok(workspaceFiles(workspace).length, producer.type);
+    for (const consumer of definitions) {
+      graph.wires = [{ source: producer.type, target: consumer.type }];
+      for (const capability of consumer.inputs) {
+        assert.equal(registry.connectedWorkspaces(graph, consumer.type, "incoming", capability).length, producer.outputs.includes(capability) ? 1 : 0, `${producer.type} → ${consumer.type}: ${capability}`);
+      }
+    }
+  }
+  assert.equal(registry.getWorkspaceType("FileWorkspace"), registry.getWorkspaceType("content-source"));
 });
 
 test("JSON records combine keys, preserve nested values, and accept model fences", () => {

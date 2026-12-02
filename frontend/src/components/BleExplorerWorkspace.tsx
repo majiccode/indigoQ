@@ -757,7 +757,7 @@ export default function BleExplorerWorkspace(props: TypedWorkspaceProps) {
 
     <div className="usb-log ble-log" aria-label="BLE readings log">
       {log.map((line, index) => (
-        <div key={index} style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11, padding: 2, borderBottom: "1px solid #ffffff0b" }}>
+        <div key={"log-" + index} style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11, padding: 2, borderBottom: "1px solid #ffffff0b" }}>
           {line}
         </div>
       ))}

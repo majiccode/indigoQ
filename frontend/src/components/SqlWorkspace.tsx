@@ -21,6 +21,6 @@ export default function SqlWorkspace(props: TypedWorkspaceProps) {
     <textarea className="studio-code" aria-label="SQL query" value={app.state.text} onChange={(event) => app.patch({ text: event.target.value })} />
     <small className="tool-hint">Read-only SQLite SQL in an isolated in-memory backend database. Supports joins, grouping, aggregates, and CTEs. Queries time out after 3 seconds; results are capped at 10,000 rows.</small>
     {app.state.settings.truncated === true && <p className="tool-warning">Results truncated to 10,000 rows.</p>}
-    {app.state.table && <div className="data-table-container"><table className="data-table"><thead><tr>{app.state.table.columns.map((name, i) => <th key={i}>{name}</th>)}</tr></thead><tbody>{app.state.table.rows.slice(0, 200).map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody></table></div>}
+    {app.state.table && <div className="data-table-container"><table className="data-table"><thead><tr>{app.state.table.columns.map((name, i) => <th key={"col-" + i}>{name}</th>)}</tr></thead><tbody>{app.state.table.rows.slice(0, 200).map((row, i) => <tr key={"row-" + i}>{row.map((cell, j) => <td key={"cell-" + j}>{cell}</td>)}</tr>)}</tbody></table></div>}
   </StudioShell>;
 }

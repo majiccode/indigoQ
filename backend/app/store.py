@@ -68,6 +68,16 @@ class GraphStore:
         except FileNotFoundError as error:
             raise ValueError(f"Stored file is missing: {entry.name}") from error
 
+    def find_entry_by_reference(self, reference: str) -> ContentEntry | None:
+        """Find a ContentEntry by its dataUrl reference (e.g. /api/files/ws-.../...)."""
+        snapshot = self.load()
+        if snapshot is None:
+            return None
+        for entry in self.entries(snapshot):
+            if entry.dataUrl == reference:
+                return entry
+        return None
+
     @staticmethod
     def entries(graph: Graph):
         for workspace in graph.workspaces:

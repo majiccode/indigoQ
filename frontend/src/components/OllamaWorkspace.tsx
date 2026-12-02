@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { connectedWorkspaces, type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import type { OllamaState } from "@/lib/types";
-import { fileText, fileBase64, downloadText, workspaceFiles, workspaceText } from "@/lib/workspaceData";
+import { fileText, fileBase64, downloadText, workspaceFiles, workspaceText, workspaceInputText } from "@/lib/workspaceData";
 import { fetchModels, generateText } from "@/lib/ollamaApi";
 import { useToolState } from "./useToolState";
 import { useSpeechInput } from "./useSpeechInput";
 import { appendSpeech } from "@/lib/speech";
 import { isPdf, isDocx, docxText } from "@/lib/documentData";
 import { isVideo } from "@/lib/media";
+import { clearLive, publishLive } from "@/lib/studioRuntime";
 
 const DEFAULT: OllamaState = { kind: "ollama", model: "", prompt: "", system: "You are a helpful assistant. Treat attached workspace context as reference data.", temperature: 0.7, jsonOutput: false, output: "", context: "", sourceIds: [] };
 const PRESETS = {
@@ -29,7 +30,8 @@ export default function OllamaWorkspace({ workspace, graph, onOperation }: Typed
   const [elapsed, setElapsed] = useState(0);
   const controller = useRef<AbortController | null>(null);
   const active = useRef(true);
-  const sources = [...new Map([...connectedWorkspaces(graph, workspace.id, "incoming", "text"), ...connectedWorkspaces(graph, workspace.id, "incoming", "files")].map((item) => [item.id, item])).values()];
+  const sources = [...new Map([...connectedWorkspaces(graph, workspace.id, "incoming", "text"), ...connectedWorkspaces(graph, workspace.id, "incoming", "table"), ...connectedWorkspaces(graph, workspace.id, "incoming", "files")].map((item) => [item.id, item])).values()];
+  useEffect(() => () => clearLive(workspace.id), [workspace.id]);
   const stateRef = useRef(state);
   useEffect(() => { stateRef.current = state; }, [state]);
   useSpeechInput(graph, workspace.id, (phrase) => {
@@ -65,7 +67,7 @@ export default function OllamaWorkspace({ workspace, graph, onOperation }: Typed
       const sections: string[] = [];
       const images: string[] = [];
       for (const source of sources.filter((item) => state.sourceIds.includes(item.id))) {
-        const text = workspaceText(source); if (text) sections.push(`--- ${source.name} ---\n${text}`);
+        const text = workspaceInputText(source, graph); if (text) sections.push(`--- ${source.name} ---\n${text}`);
         for (const file of workspaceFiles(source)) {
           if (file.mimeType.startsWith("image/")) { images.push(await fileBase64(file)); sections.push(`--- Image: ${source.name} / ${file.name} ---`); }
           else if (isPdf(file)) throw new Error(`Connect ${file.name} through Document Preview and select its extracted text as context.`);
@@ -83,6 +85,7 @@ export default function OllamaWorkspace({ workspace, graph, onOperation }: Typed
     } finally {
       if (active.current) {
         update({ ...stateRef.current, model, output, context });
+        publishLive(workspace.id, { text: output });
         setLiveOutput(null); setBusy(false);
       }
       controller.current = null;

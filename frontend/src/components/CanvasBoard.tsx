@@ -180,7 +180,7 @@ export default function CanvasBoard({
   ref,
   onReady,
 }: CanvasBoardProps = {}) {
-  const [graph, setGraph] = useState<Graph>(createSampleGraph);
+  const [graph, setGraph] = useState<Graph>({ workspaces: [], wires: [] });
   const [renaming, setRenaming] = useState<RenameOverlay | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [sync, setSync] = useState<SyncState>("loading");
@@ -976,6 +976,19 @@ export default function CanvasBoard({
         router.push(`/workspace?id=${encodeURIComponent(workspace.id)}`);
         return;
       }
+
+      if (workspace && pointInHeader(workspace, world)) {
+        selectWorkspace(workspace.id);
+        canvas.setPointerCapture(event.pointerId);
+        modeRef.current = {
+          kind: "move",
+          id: workspace.id,
+          offset: { x: world.x - workspace.x, y: world.y - workspace.y },
+          origin: { x: workspace.x, y: workspace.y },
+        };
+        canvas.style.cursor = "grabbing";
+        return;
+      }
       const resize = workspaceResizeAt(workspaceStack(graphRef.current.workspaces, selectedRef.current), world, viewport.scale);
       if (resize) {
         const { workspace, corner } = resize;
@@ -1038,18 +1051,8 @@ export default function CanvasBoard({
       if (workspace) {
         selectWorkspace(workspace.id);
         canvas.setPointerCapture(event.pointerId);
-        if (pointInHeader(workspace, world)) {
-          modeRef.current = {
-            kind: "move",
-            id: workspace.id,
-            offset: { x: world.x - workspace.x, y: world.y - workspace.y },
-            origin: { x: workspace.x, y: workspace.y },
-          };
-          canvas.style.cursor = "grabbing";
-        } else {
-          modeRef.current = { kind: "idle" };
-          canvas.style.cursor = "default";
-        }
+        modeRef.current = { kind: "idle" };
+        canvas.style.cursor = "default";
         return;
       }
 

@@ -103,7 +103,6 @@ export default function IndigoQApp() {
         </div>
         <div className="topbar-meta">
           <nav className="graph-file-actions" aria-label="App tools" onKeyDown={(event) => event.stopPropagation()}>
-            <button className="starter-button" type="button" disabled={!ready || busy} aria-haspopup="dialog" onClick={() => starters.current?.showModal()}>Start here</button>
             <button type="button" className="topbar-icon" aria-label="Graph files" title="Graph files" popoverTarget="graph-file-menu">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z" />

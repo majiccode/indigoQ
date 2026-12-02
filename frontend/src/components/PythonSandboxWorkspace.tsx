@@ -215,6 +215,6 @@ export default function PythonSandboxWorkspace(props: TypedWorkspaceProps) {
       })}
     </section>)}
     {!stored.length && app.state.output && <pre className="studio-output">{app.state.output}</pre>}
-    {app.state.table && <div className="data-table-container"><table className="data-table"><thead><tr>{app.state.table.columns.map((name, i) => <th key={i}>{name}</th>)}</tr></thead><tbody>{app.state.table.rows.slice(0, 200).map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody></table></div>}
+    {app.state.table && <div className="data-table-container"><table className="data-table"><thead><tr>{app.state.table.columns.map((name, i) => <th key={"col-" + i}>{name}</th>)}</tr></thead><tbody>{app.state.table.rows.slice(0, 200).map((row, i) => <tr key={"row-" + i}>{row.map((cell, j) => <td key={"cell-" + j}>{cell}</td>)}</tr>)}</tbody></table></div>}
   </StudioShell>;
 }

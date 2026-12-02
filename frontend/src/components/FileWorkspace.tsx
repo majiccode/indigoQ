@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import FileViewer from "./FileViewer";
 import FileDropArea from "./FileDropArea";
-import type { ContentEntry, Workspace } from "@/lib/types";
-import type { TypedWorkspaceProps } from "@/lib/workspaceRegistry";
+import type { ContentEntry } from "@/lib/types";
+import { connectedWorkspaces, type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
+import { workspaceFiles } from "@/lib/workspaceData";
 
 function mimeColor(mimeType: string): string {
   let hash = 0;
@@ -140,21 +141,28 @@ function FileCard({
   );
 }
 
-interface FileWorkspaceProps {
-  workspace: Workspace;
-  onFilesDrop: (files: File[]) => void;
-  onOperation: TypedWorkspaceProps["onOperation"];
-}
-
 export default function FileWorkspace({
   workspace,
+  graph,
   onFilesDrop,
   onOperation,
-}: FileWorkspaceProps) {
+}: TypedWorkspaceProps) {
   const [viewing, setViewing] = useState<ContentEntry | null>(null);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const sources = connectedWorkspaces(graph, workspace.id, "incoming", "files");
+  const importFile = async (sourceId: string, fileId: string) => {
+    setError("");
+    try {
+      const source = sources.find((item) => item.id === sourceId);
+      const file = source && workspaceFiles(source).find((item) => item.id === fileId);
+      if (!file) throw new Error("Connected file is no longer available");
+      const response = await fetch(file.dataUrl);
+      if (!response.ok) throw new Error(`Unable to read ${file.name} (${response.status})`);
+      onFilesDrop([new File([await response.blob()], file.name, { type: file.mimeType })]);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to import file"); }
+  };
   const remove = async (entry: ContentEntry) => {
     setRemoving(true); setError("");
     try { await onOperation({ kind: "removeFile", fileId: entry.id }); }
@@ -164,6 +172,7 @@ export default function FileWorkspace({
 
   return (
     <FileDropArea onFilesDrop={onFilesDrop}>
+      {!!sources.length && <label className="tool-field">Connected files<select aria-label="Import connected file" value="" onChange={(event) => { const [sourceId, fileId] = event.target.value.split("|"); void importFile(sourceId, fileId); }}><option value="">Import a connected file…</option>{sources.flatMap((source) => workspaceFiles(source).map((file) => <option key={`${source.id}/${file.id}`} value={`${source.id}|${file.id}`}>{source.name} / {file.name}</option>))}</select></label>}
       {error && <div role="alert" className="tool-error">{error}</div>}
       {viewing ? <FileViewer entry={viewing} onClose={() => setViewing(null)} /> : (
       <div className="fs-workspace-body">

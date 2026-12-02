@@ -31,12 +31,13 @@ from .models import (
     Workspace,
     WorkspaceTypeRequest,
 )
-from .ocr import router as ocr_router
+from .ocr import create_router as create_ocr_router
 from .ollama import router as ollama_router
 from .python_sandbox import router as python_sandbox_router
 from .store import GraphStore
-from .studio import router as studio_router
+from .studio import create_router as create_studio_router
 from .system import router as system_router
+from .transcribe import create_router as create_transcribe_router
 
 APP_VERSION = "0.1.13"
 CONTENT_SOURCE_TYPE = "content-source"
@@ -70,12 +71,13 @@ def create_app(data_file: Path | None = None) -> FastAPI:
         max_age=600,
     )
     app.include_router(bluetooth_router)
-    app.include_router(ocr_router)
+    app.include_router(create_ocr_router(store))
     app.include_router(ollama_router)
     app.include_router(ffmpeg_router)
-    app.include_router(studio_router)
+    app.include_router(create_studio_router(store))
     app.include_router(python_sandbox_router)
     app.include_router(system_router)
+    app.include_router(create_transcribe_router(store))
 
     @app.exception_handler(ValueError)
     async def invalid_file_reference(_request, error: ValueError) -> JSONResponse:

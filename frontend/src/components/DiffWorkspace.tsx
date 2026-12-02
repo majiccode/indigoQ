@@ -86,6 +86,6 @@ export default function DiffWorkspace(props: TypedWorkspaceProps) {
     })}</div>
     <label><input type="checkbox" checked={app.state.settings.json === true} onChange={(event) => app.setting("json", event.target.checked)} /> Format JSON before comparing</label>
     <small className="tool-hint">Pick local text, a connected text source, or a file from a connected FileWorkspace. Open file loads text locally.</small>
-    <pre className="diff-lines">{lines.map((line, i) => <div className={`diff-${line.kind}`} key={i}>{line.kind === "add" ? "+" : line.kind === "remove" ? "−" : " "} {line.text || " "}</div>)}</pre>
+    <pre className="diff-lines">{lines.map((line, i) => <div className={`diff-${line.kind}`} key={"line-" + i}>{line.kind === "add" ? "+" : line.kind === "remove" ? "−" : " "} {line.text || " "}</div>)}</pre>
   </StudioShell>;
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { TableState } from "@/lib/types";
 import { type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
-import { fileBase64, tableCSV, workspaceFiles } from "@/lib/workspaceData";
+import { tableCSV, workspaceFiles } from "@/lib/workspaceData";
 import { studioRequest } from "@/lib/studioApi";
 import { StudioShell, useStudio } from "./StudioKit";
+import FileDropArea from "./FileDropArea";
 
 interface OcrWord {
   text: string;
@@ -47,27 +48,47 @@ const PSM_MODES = [
 
 export default function OcrWorkspace(props: TypedWorkspaceProps) {
   const app = useStudio(props, "ocr");
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [local, setLocal] = useState<string>(String(app.state.settings.local ?? ""));
+  const [localName, setLocalName] = useState(String(app.state.settings.localName ?? ""));
+  const [localMime, setLocalMime] = useState<string>(String(app.state.settings.localMime ?? ""));
   const inputFiles = app.sources.flatMap(workspaceFiles).filter(
     (file) => file.mimeType.startsWith("image/") || file.mimeType === "application/pdf"
   );
+  const defaultFileId = inputFiles.length === 1 ? inputFiles[0].id : "";
+  const activeFileId = app.state.settings.file ?? (local ? "" : defaultFileId);
   const operation = String(app.state.settings.operation ?? "ocr-image");
   const language = String(app.state.settings.language ?? "eng");
   const psm = Number(app.state.settings.psm ?? 0) || undefined;
-  const selectedFile = inputFiles.find((file) => file.id === app.state.settings.file);
-  const isPdf = operation === "ocr-pdf" || selectedFile?.mimeType === "application/pdf";
+  const selectedFile = inputFiles.find((file) => file.id === activeFileId);
+  const isPdf = operation === "ocr-pdf" || selectedFile?.mimeType === "application/pdf" || (!selectedFile && localMime === "application/pdf");
   const sourceCount = inputFiles.length + (local ? 1 : 0);
+
+  const loadLocal = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setLocal(String(reader.result));
+      setLocalName(file.name);
+      setLocalMime(file.type || "application/octet-stream");
+      app.patch({ settings: { ...app.state.settings, local: String(reader.result), localName: file.name, localMime: file.type || "application/octet-stream", file: "" } });
+    };
+    reader.readAsDataURL(file);
+  };
 
   const runOcr = async () => {
     if (!selectedFile && !local) { app.setError("Choose an image or scanned PDF file"); return; }
     let dataUrl: string;
     try {
-      dataUrl = selectedFile ? `data:${selectedFile.mimeType};base64:${await fileBase64(selectedFile)}` : local;
+      if (selectedFile) {
+        dataUrl = selectedFile.dataUrl;
+      } else {
+        dataUrl = local;
+      }
     } catch (reason) {
       app.setError(reason instanceof Error ? reason.message : "Unable to read input file");
       return;
     }
-    const body = { input: dataUrl, operation, language, ...(psm ? { psm } : {}) };
+    const body = { input: dataUrl, operation: isPdf ? "ocr-pdf" : operation, language, ...(psm ? { psm } : {}) };
     await app.run(async () => {
       const result = await studioRequest("ocr", body) as OcrResult;
       const columns = ["text", "left", "top", "width", "height", "conf"];
@@ -84,18 +105,24 @@ export default function OcrWorkspace(props: TypedWorkspaceProps) {
 
   return (
     <StudioShell kind="ocr" status={`${app.status} · ${sourceCount} source${sourceCount === 1 ? "" : "s"} · ${isPdf ? "PDF" : "image"}`} error={app.error} actions={
-      <button disabled={!selectedFile && !local} onClick={runOcr}>{selectedFile || local ? "Run OCR" : "Choose a file"}</button>
+      <button type="button" onClick={() => {
+        if (!selectedFile && !local) { fileInputRef.current?.click(); return; }
+        runOcr();
+      }}>{selectedFile || local ? "Run OCR" : "Choose a file"}</button>
     }>
-      <label className="tool-field">Source
-        <select aria-label="Input file" value={String(app.state.settings.file ?? "")} onChange={(event) => app.patch({ settings: { ...app.state.settings, file: event.target.value, local: "" } })}>
-          <option value="">Local file</option>
-          {inputFiles.map((file) => <option key={file.id} value={file.id}>{file.name}</option>)}
-        </select>
-        {inputFiles.length && <input type="file" aria-label="Local image or PDF" accept="image/*,application/pdf" onChange={(event) => {
-          const file = event.target.files?.[0]; if (!file) return;
-          const reader = new FileReader(); reader.onload = () => { setLocal(String(reader.result)); app.patch({ settings: { ...app.state.settings, local: String(reader.result), file: "" } }); }; reader.readAsDataURL(file);
-        }} />}
-      </label>
+      <FileDropArea onFilesDrop={(files) => { if (files[0]) loadLocal(files[0]); }}>
+        <label className="tool-field">Source
+          <select aria-label="Input file" value={String(activeFileId)} onChange={(event) => { setLocal(""); app.patch({ settings: { ...app.state.settings, file: event.target.value, local: "", localName: "", localMime: "" } }); }}>
+            <option value="">Local file</option>
+            {inputFiles.map((file) => <option key={file.id} value={file.id}>{file.name}</option>)}
+          </select>
+          {!selectedFile && <button type="button" className="tool-field" onClick={() => fileInputRef.current?.click()}>Load file</button>}
+          <input ref={fileInputRef} type="file" aria-label="Local image or PDF" accept="image/*,application/pdf" style={{ display: "none" }} onChange={(event) => {
+            const file = event.target.files?.[0]; if (!file) return;
+            loadLocal(file);
+          }} />
+        </label>
+      </FileDropArea>
       <label className="tool-field">Language
         <select aria-label="OCR language" value={language} onChange={(event) => app.setting("language", event.target.value)}>
           {LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
@@ -112,7 +139,7 @@ export default function OcrWorkspace(props: TypedWorkspaceProps) {
           <option value="ocr-pdf">Scanned PDF</option>
         </select>
       </label>
-      {selectedFile && <small className="tool-hint">{selectedFile.name} · {selectedFile.mimeType}</small>}
+      {selectedFile ? <small className="tool-hint">{selectedFile.name} · {selectedFile.mimeType}</small> : local && <small className="tool-hint">{localName || "Local file"} · {localMime || "application/octet-stream"} · loaded</small>}
       <div className="tool-toolbar" style={{ marginTop: 10 }}>
         <strong>Extracted text</strong>
         <textarea value={app.state.text} onChange={(event) => app.patch({ text: event.target.value, output: event.target.value })} style={{ width: "100%", minHeight: 200, fontFamily: "ui-monospace, monospace", fontSize: 11 }} />
@@ -132,9 +159,9 @@ export default function OcrWorkspace(props: TypedWorkspaceProps) {
             </thead>
             <tbody>
               {app.state.table.rows.slice(0, 50).map((row, i) => (
-                <tr key={i} style={{ background: i % 2 ? "#131b20" : "#1b2731" }}>
-                  {row.map((cell) => (
-                    <td key={cell} style={{ border: "1px solid #3c4938", padding: "2px 6px", color: "#ddd" }}>{cell}</td>
+                <tr key={"row-" + i} style={{ background: i % 2 ? "#131b20" : "#1b2731" }}>
+                  {row.map((cell, j) => (
+                    <td key={"cell-" + j} style={{ border: "1px solid #3c4938", padding: "2px 6px", color: "#ddd" }}>{cell}</td>
                   ))}
                 </tr>
               ))}

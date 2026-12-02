@@ -221,7 +221,7 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
         {selectedVariable && <div className="math-linear-editor" ref={linearEditor} aria-label={`Edit ${selectedVariable.name}`}>
           <span className="math-linear-label">Edit {selectedVariable.name} · {linearShape(selectedVariable.value)}</span>
           {selectedScalar !== null && <label>Value<NumberField ariaLabel={`${selectedVariable.name} value`} step="any" value={selectedScalar} onChange={(next) => applyLinearValue(selectedVariable.name, next)} /></label>}
-          {selectedVector && <div className="math-vector-inputs">{selectedVector.map((value, index) => <NumberField key={index} ariaLabel={`${selectedVariable.name} entry ${index + 1}`} step="any" value={value} onChange={(next) => { const updated = [...selectedVector]; updated[index] = next; applyLinearValue(selectedVariable.name, updated); }} />)}</div>}
+          {selectedVector && <div className="math-vector-inputs">{selectedVector.map((value, index) => <NumberField key={"vec-" + index} ariaLabel={`${selectedVariable.name} entry ${index + 1}`} step="any" value={value} onChange={(next) => { const updated = [...selectedVector]; updated[index] = next; applyLinearValue(selectedVariable.name, updated); }} />)}</div>}
           {selectedMatrix && <div className="math-matrix-inputs" style={{ gridTemplateColumns: `repeat(${selectedMatrix[0].length}, 72px)` }}>{selectedMatrix.map((row, rowIndex) => row.map((value, columnIndex) => <NumberField key={`${rowIndex}-${columnIndex}`} ariaLabel={`${selectedVariable.name} row ${rowIndex + 1} column ${columnIndex + 1}`} step="any" value={value} onChange={(next) => applyLinearValue(selectedVariable.name, selectedMatrix.map((currentRow, currentRowIndex) => currentRowIndex === rowIndex ? currentRow.map((current, currentColumnIndex) => currentColumnIndex === columnIndex ? next : current) : currentRow))} />))}</div>}
         </div>}
         {!!linearResult.errors.length && <div className="tool-error" role="alert">{linearResult.errors.map((error) => <div key={error}>{error}</div>)}</div>}
@@ -250,7 +250,7 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
         {complexError ? <div className="tool-error" role="alert">{complexError}</div> : complexResult && <code className="math-linear-result">z = {formatComplex(complex(complexCalc.z[0], complexCalc.z[1]))} · f(z) = {formatComplex(complexResult)} · |f(z)| = {numberText(Math.hypot(complexResult.re, complexResult.im))} · arg = {numberText(Math.atan2(complexResult.im, complexResult.re))}</code>}
         <small className="tool-hint">Use z, i, pi, e and sin, cos, exp, log, sqrt, abs, arg, conj, re, im.</small>
       </details>
-      {data && <div className="tool-toolbar"><span>Scatter overlay</span>{["X", "Y"].map((axis) => <label key={axis}>{axis} <select aria-label={`Scatter ${axis} column`} value={data.columns[axis === "X" ? xIndex : yIndex] ?? ""} onChange={(event) => update({ ...state, [axis === "X" ? "xColumn" : "yColumn"]: event.target.value })}>{data.columns.map((column, i) => <option key={i}>{column}</option>)}</select></label>)}<label>Fit <select aria-label="Curve fit" value={fitKind} onChange={(event) => update({ ...state, fitKind: event.target.value as MathState["fitKind"] })}>{FIT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></div>}
+      {data && <div className="tool-toolbar"><span>Scatter overlay</span>{["X", "Y"].map((axis) => <label key={axis}>{axis} <select aria-label={`Scatter ${axis} column`} value={data.columns[axis === "X" ? xIndex : yIndex] ?? ""} onChange={(event) => update({ ...state, [axis === "X" ? "xColumn" : "yColumn"]: event.target.value })}>{data.columns.map((column, i) => <option key={"column-" + i}>{column}</option>)}</select></label>)}<label>Fit <select aria-label="Curve fit" value={fitKind} onChange={(event) => update({ ...state, fitKind: event.target.value as MathState["fitKind"] })}>{FIT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></div>}
       {data && fitKind !== "none" && <div className="math-fit">
         {fit ? <>
           <div className="math-fit-summary"><strong>{fit.label} fit</strong><span>R² {numberText(fit.r2)} · {fit.points} points</span></div>
@@ -298,9 +298,9 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
         }
       }}>
         <defs><clipPath id={`plot-${workspace.id}`}><rect width="800" height="400" /></clipPath></defs>
-        {ticks(xmin, xmax).map((x) => <g key={x}><path d={`M${px(x)} 0V400`} stroke="#344334" /><text x={px(x) + 4} y="390">{Number(x.toPrecision(4))}</text></g>)}
-        {ticks(ymin, ymax).map((y) => <g key={y}><path d={`M0 ${py(y)}H800`} stroke="#344334" /><text x="5" y={py(y) - 5}>{Number(y.toPrecision(4))}</text></g>)}
-        <g clipPath={`url(#plot-${workspace.id})`}><path d={`M${px(0)} 0V400M0 ${py(0)}H800`} stroke="#82937b" />{plots.map((plot, i) => !hidden.includes(i) && plot.fill && <path key={`fill-${i}`} d={plot.fill} fill={COLORS[i % COLORS.length]} opacity="0.22" />)}{plots.map((plot, i) => !hidden.includes(i) && <path key={i} d={plot.path} stroke={COLORS[i % COLORS.length]} strokeWidth={plot.fill ? 1 : 1.4} fill="none" />)}{scatter.map(([x, y], i) => <circle key={i} cx={px(x)} cy={py(y)} r="3" fill="#ffcb79" />)}
+        {ticks(xmin, xmax).map((x) => <g key={`x-${x}`}><path d={`M${px(x)} 0V400`} stroke="#344334" /><text x={px(x) + 4} y="390">{Number(x.toPrecision(4))}</text></g>)}
+        {ticks(ymin, ymax).map((y) => <g key={`y-${y}`}><path d={`M0 ${py(y)}H800`} stroke="#344334" /><text x="5" y={py(y) - 5}>{Number(y.toPrecision(4))}</text></g>)}
+        <g clipPath={`url(#plot-${workspace.id})`}><path d={`M${px(0)} 0V400M0 ${py(0)}H800`} stroke="#82937b" />{plots.map((plot, i) => !hidden.includes(i) && plot.fill && <path key={`fill-${i}`} d={plot.fill} fill={COLORS[i % COLORS.length]} opacity="0.22" />)}{plots.map((plot, i) => !hidden.includes(i) && <path key={`plot-${i}`} d={plot.path} stroke={COLORS[i % COLORS.length]} strokeWidth={plot.fill ? 1 : 1.4} fill="none" />)}{scatter.map(([x, y], i) => <circle key={`scatter-${i}`} cx={px(x)} cy={py(y)} r="3" fill="#ffcb79" />)}
           {fieldSamples.map((sample, i) => {
             const x1 = px(sample.x), y1 = py(sample.y), x2 = px(sample.x + sample.u * fieldScale), y2 = py(sample.y + sample.v * fieldScale);
             if (!Number.isFinite(x2) || !Number.isFinite(y2) || Math.hypot(x2 - x1, y2 - y1) < 0.5) return null;
@@ -329,7 +329,7 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
           </>}
           {hover && <g stroke="#a3b197" strokeWidth="0.75" strokeDasharray="2 4" opacity="0.8" pointerEvents="none"><line x1={px(hover[0])} y1="0" x2={px(hover[0])} y2="400" /><line x1="0" y1={py(hover[1])} x2="800" y2={py(hover[1])} /></g>}</g>
       </svg>
-      <div className="math-legend">{plots.map((plot, i) => <label key={i} style={{ color: COLORS[i % COLORS.length] }}><input type="checkbox" checked={!hidden.includes(i)} onChange={() => setHidden(hidden.includes(i) ? hidden.filter((n) => n !== i) : [...hidden, i])} />{plot.label}</label>)}</div>
+      <div className="math-legend">{plots.map((plot, i) => <label key={"legend-" + i} style={{ color: COLORS[i % COLORS.length] }}><input type="checkbox" checked={!hidden.includes(i)} onChange={() => setHidden(hidden.includes(i) ? hidden.filter((n) => n !== i) : [...hidden, i])} />{plot.label}</label>)}</div>
     </div><footer className="tool-footer" role="status">{status} · {plots.length} plots · {scatter.length} data points</footer>
   </div>;
 }

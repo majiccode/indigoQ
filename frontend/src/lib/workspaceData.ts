@@ -1,6 +1,7 @@
 import type { ContentEntry, Graph, TableState, Workspace } from "./types";
 import { parseMath } from "./mathEngine";
 import { parseControls, savedControls } from "./studio";
+import { studioRequest } from "./studioApi";
 
 export function stripFence(text: string) {
   const trimmed = text.trim();
@@ -51,6 +52,16 @@ export function tableCSV(table: TableState) {
   return [table.columns, ...table.rows].map((row) => row.map((cell) => /[",\n\r]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell).join(",")).join("\n");
 }
 
+export function tableRecords(table: TableState) {
+  return table.rows.map((row) => Object.fromEntries(table.columns.map((column, index) => [column, row[index] ?? ""])));
+}
+
+export function workspaceInputText(workspace: Workspace, graph: Graph, preferTable = false): string {
+  const table = workspaceTable(workspace, graph);
+  const output = workspace.tool && "output" in workspace.tool ? workspace.tool.output : "";
+  return table && (preferTable || !output) ? JSON.stringify(tableRecords(table), null, 2) : workspaceText(workspace);
+}
+
 export function workspaceText(workspace: Workspace): string {
   if (workspace.type === "text-editor") return workspace.editor?.text ?? "";
   if (workspace.tool?.kind === "document-preview") return workspace.tool.output ?? "";
@@ -60,7 +71,7 @@ export function workspaceText(workspace: Workspace): string {
   if (workspace.tool?.kind === "controls") {
     try { return JSON.stringify(Object.fromEntries(parseControls(workspace.tool.text).map((control) => [control.name, control.value])), null, 2); } catch { return workspace.tool.output; }
   }
-  if (workspace.tool && "output" in workspace.tool) return workspace.tool.output;
+  if (workspace.tool && "output" in workspace.tool) return workspace.tool.output || (workspace.tool.table ? tableCSV(workspace.tool.table) : "");
   return "";
 }
 
@@ -108,6 +119,17 @@ export async function fileBase64(file: ContentEntry): Promise<string> {
     reader.onerror = () => reject(new Error(`Unable to read ${file.name}`));
     reader.readAsDataURL(blob);
   });
+}
+
+export async function loadUrl(url: string): Promise<ContentEntry> {
+  const result = await studioRequest<{ id: string; name: string; mimeType: string; size: number; dataUrl: string }>("load-url", { url });
+  return {
+    id: result.id,
+    name: result.name,
+    mimeType: result.mimeType,
+    size: result.size,
+    dataUrl: result.dataUrl,
+  };
 }
 
 export function downloadText(name: string, text: string, type = "text/plain") {

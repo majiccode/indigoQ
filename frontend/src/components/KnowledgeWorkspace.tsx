@@ -27,7 +27,7 @@ export default function KnowledgeWorkspace(props: TypedWorkspaceProps) {
   })}>Search connected documents</button>}>
     <label className="tool-field">Search terms / question<input value={app.state.text} onChange={(event) => app.patch({ text: event.target.value })} /></label>
     <p className="tool-hint">Local keyword-ranked passage retrieval over connected text and UTF-8 files. Each search refreshes the index. Connect → Ollama and select this library as context for source-backed answers.</p>
-    {results.map((result, i) => <section className="knowledge-result" key={i}><a href={`/workspace?id=${encodeURIComponent(result.workspaceId)}`}>[{i + 1}] {result.name}</a><small>character {result.offset} · {result.score} matching terms</small><p>{result.text}</p></section>)}
+    {results.map((result, i) => <section className="knowledge-result" key={"result-" + i}><a href={`/workspace?id=${encodeURIComponent(result.workspaceId)}`}>[{i + 1}] {result.name}</a><small>character {result.offset} · {result.score} matching terms</small><p>{result.text}</p></section>)}
     {!results.length && app.state.output && <pre className="studio-output">{app.state.output}</pre>}
   </StudioShell>;
 }

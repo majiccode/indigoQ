@@ -8,12 +8,13 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from .models import ApiModel
+from .store import GraphStore
 
 router = APIRouter(prefix="/api/studio")
 
@@ -48,20 +49,35 @@ class OcrResult(ApiModel):
     size: int
 
 
-def _decode_input(data_url: str) -> tuple[str, bytes]:
-    header, separator, payload = data_url.partition(",")
-    if not separator or not header.startswith("data:") or ";base64" not in header:
-        raise HTTPException(422, "Input must be a base64 data URL")
-    mime_type = header[len("data:") : header.index(";")]
-    try:
-        raw = base64.b64decode(payload, validate=True)
-    except ValueError as error:
-        raise HTTPException(422, "Input data URL is not valid base64") from error
-    if not raw:
-        raise HTTPException(422, "Input file is empty")
-    if len(raw) > MAX_FILE_BYTES:
-        raise HTTPException(413, "Input file exceeds the 100 MB limit")
-    return mime_type, raw
+def _make_decode_input(store: Optional[GraphStore]):
+    def _decode_input(data_url: str) -> tuple[str, bytes]:
+        # Accept backend file references directly (avoids base64 round-trip through frontend)
+        if data_url.startswith("/api/files/") and store is not None:
+            entry = store.find_entry_by_reference(data_url)
+            if entry is None:
+                raise HTTPException(404, f"File reference not found: {data_url}")
+            raw = store.read_file(entry)
+            if not raw:
+                raise HTTPException(422, "Input file is empty")
+            if len(raw) > MAX_FILE_BYTES:
+                raise HTTPException(413, "Input file exceeds the 100 MB limit")
+            return entry.mimeType, raw
+
+        header, separator, payload = data_url.partition(",")
+        if not separator or not header.startswith("data:") or ";base64" not in header:
+            raise HTTPException(422, "Input must be a base64 data URL")
+        mime_type = header[len("data:") : header.index(";")]
+        try:
+            raw = base64.b64decode(payload, validate=True)
+        except ValueError as error:
+            raise HTTPException(422, "Input data URL is not valid base64") from error
+        if not raw:
+            raise HTTPException(422, "Input file is empty")
+        if len(raw) > MAX_FILE_BYTES:
+            raise HTTPException(413, "Input file exceeds the 100 MB limit")
+        return mime_type, raw
+
+    return _decode_input
 
 
 def _tesseract_available() -> str:
@@ -171,55 +187,60 @@ def _convert_pdf_to_images(pdftoppm: str, pdf_path: Path, out_dir: Path) -> list
     return images
 
 
-@router.post("/ocr")
-def ocr_media(request: OcrRequest) -> OcrResult:
-    mime_type, raw = _decode_input(request.input)
-    root = Path(tempfile.mkdtemp(prefix="indigoq-ocr-"))
-    try:
-        input_path = root / "input"
-        input_path.write_bytes(raw)
-        tesseract = _tesseract_available()
+def create_router(store: Optional[GraphStore] = None) -> APIRouter:
+    decode_input = _make_decode_input(store)
 
-        if request.operation == "ocr-pdf" or mime_type == "application/pdf":
-            pdftoppm = _pdftoppm_available()
-            images = _convert_pdf_to_images(pdftoppm, input_path, root)
-            all_words: list[dict] = []
-            all_text: list[str] = []
-            for index, image_path in enumerate(images):
-                text, words = _run_tesseract(tesseract, image_path, request.language, request.psm)
-                if text:
-                    all_text.append(text)
-                for word in words:
-                    all_words.append({
-                        "text": word["text"],
-                        "left": word["left"],
-                        "top": word["top"],
-                        "width": word["width"],
-                        "height": word["height"],
-                        "conf": word["conf"],
-                    })
-                if index < len(images) - 1:
-                    all_text.append("\f")
-                image_path.unlink(missing_ok=True)
-            extracted_text = "\n".join(all_text)
-        else:
-            text, all_words = _run_tesseract(tesseract, input_path, request.language, request.psm)
-            extracted_text = text
+    @router.post("/ocr")
+    def ocr_media(request: OcrRequest) -> OcrResult:
+        mime_type, raw = decode_input(request.input)
+        root = Path(tempfile.mkdtemp(prefix="indigoq-ocr-"))
+        try:
+            input_path = root / "input"
+            input_path.write_bytes(raw)
+            tesseract = _tesseract_available()
 
-        return OcrResult(
-            text=extracted_text,
-            words=[OcrWord(**word) for word in all_words],
-            mimeType=mime_type,
-            name=input_path.name,
-            size=len(raw),
-        )
-    finally:
-        for child in root.iterdir():
+            if request.operation == "ocr-pdf" or mime_type == "application/pdf":
+                pdftoppm = _pdftoppm_available()
+                images = _convert_pdf_to_images(pdftoppm, input_path, root)
+                all_words: list[dict] = []
+                all_text: list[str] = []
+                for index, image_path in enumerate(images):
+                    text, words = _run_tesseract(tesseract, image_path, request.language, request.psm)
+                    if text:
+                        all_text.append(text)
+                    for word in words:
+                        all_words.append({
+                            "text": word["text"],
+                            "left": word["left"],
+                            "top": word["top"],
+                            "width": word["width"],
+                            "height": word["height"],
+                            "conf": word["conf"],
+                        })
+                    if index < len(images) - 1:
+                        all_text.append("\f")
+                    image_path.unlink(missing_ok=True)
+                extracted_text = "\n".join(all_text)
+            else:
+                text, all_words = _run_tesseract(tesseract, input_path, request.language, request.psm)
+                extracted_text = text
+
+            return OcrResult(
+                text=extracted_text,
+                words=[OcrWord(**word) for word in all_words],
+                mimeType=mime_type,
+                name=input_path.name,
+                size=len(raw),
+            )
+        finally:
+            for child in root.iterdir():
+                try:
+                    child.unlink()
+                except OSError:
+                    pass
             try:
-                child.unlink()
+                root.rmdir()
             except OSError:
                 pass
-        try:
-            root.rmdir()
-        except OSError:
-            pass
+
+    return router

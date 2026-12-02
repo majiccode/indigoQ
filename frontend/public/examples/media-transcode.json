@@ -1,0 +1,17 @@
+{
+  "format": "indigoq", "version": 1,
+  "graph": {
+    "workspaces": [
+      { "id": "media-guide", "name": "Start here — Transcode", "type": "text-editor", "x": 0, "y": 0, "width": 400, "height": 480, "contents": [], "editor": { "name": "README.txt", "sourceWorkspaceId": null, "sourceFileId": null, "text": "AUDIO / VIDEO TRANSCODER\n\n1. Drop an audio or video file into Sample Media.\n2. Choose the file, pick an operation, and Transcode.\n3. Output files are saved into Output Files; transcript text flows to Transcript.\n\nOperations: Extract Audio, Convert Audio, Convert Video, Trim Clip, Transcribe.\n\nRequires FFmpeg installed on the backend host." } },
+      { "id": "media-files", "name": "Sample Media", "type": "content-source", "x": 470, "y": 0, "width": 360, "height": 260, "contents": [{ "id": "sample-audio", "name": "sample.wav", "mimeType": "audio/wav", "size": 45, "dataUrl": "data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA" }] },
+      { "id": "ffmpeg", "name": "Transcoder", "type": "ffmpeg", "x": 900, "y": 0, "width": 520, "height": 620, "contents": [], "tool": { "kind": "ffmpeg", "settings": { "operation": "extract-audio", "outputFormat": "mp3" }, "text": "", "output": "" } },
+      { "id": "output-files", "name": "Output Files", "type": "content-source", "x": 1500, "y": 0, "width": 360, "height": 260, "contents": [] },
+      { "id": "media-text", "name": "Transcript", "type": "text-editor", "x": 1940, "y": 0, "width": 460, "height": 620, "contents": [], "editor": { "name": "transcript.txt", "sourceWorkspaceId": null, "sourceFileId": null, "text": "" } }
+    ],
+    "wires": [
+      { "id": "media-to-ffmpeg", "source": "media-files", "sourcePort": { "side": "right", "t": 0.5 }, "target": "ffmpeg", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "ffmpeg-to-output", "source": "ffmpeg", "sourcePort": { "side": "right", "t": 0.5 }, "target": "output-files", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "ffmpeg-to-text", "source": "ffmpeg", "sourcePort": { "side": "right", "t": 0.7 }, "target": "media-text", "targetPort": { "side": "left", "t": 0.5 } }
+    ]
+  }
+}

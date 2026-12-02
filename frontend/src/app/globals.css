@@ -148,8 +148,8 @@
 .tool-workspace button, .tool-file-button { padding: 6px 9px; border: 1px solid #46533f; border-radius: 5px; background: #ffffff06; color: #e1e6d9; font-size: 11px; }
 .tool-workspace button:hover { background: #b997ef20; border-color: #b997ef; }
 .tool-workspace button:disabled { opacity: .4; }
-.tool-workspace input:not([type=range]):not([type=checkbox]):not([type=file]), .tool-workspace select, .tool-workspace textarea { min-width: 0; padding: 6px 8px; border: 1px solid #46533f; border-radius: 4px; background: #111911; color: #e1e6d9; font: inherit; }
-.tool-workspace select { max-width: 100%; }
+.tool-workspace input:not([type=range]):not([type=checkbox]):not([type=file]), .tool-workspace select, .tool-workspace textarea { min-width: 0; padding: 6px 10px; border: 1px solid #46533f; border-radius: 4px; background: #111911; color: #e1e6d9; font: inherit; box-sizing: border-box; }
+.tool-workspace select { max-width: 100%; padding-right: 26px; }
 .tool-workspace textarea { width: 100%; min-height: 64px; resize: vertical; font: 12px/1.7 ui-monospace, monospace; }
 .tool-workspace textarea:focus, .tool-workspace select:focus { outline: 1px solid #b997ef; }
 .tool-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; color: #bac9ae; }
@@ -1315,8 +1315,7 @@ input:focus-visible {
 }
 
 /* A workspace's entire React tree lives in this local containing block. */
-.workspace-content,
-.workspace-drop-area {
+.workspace-content {
   position: relative;
   width: 100%;
   height: 100%;
@@ -1324,9 +1323,18 @@ input:focus-visible {
   min-height: 0;
   overflow: hidden;
   background: #0b0b1a;
+  display: flex;
+  flex-direction: column;
 }
 
-.workspace-content { display: flex; flex-direction: column; }
+.workspace-drop-area {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #0b0b1a;
+}
 .workspace-type-toolbar { flex: 0 0 30px; min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; background: #101021; border-bottom: 1px solid #818cf82b; font-size: 10px; cursor: default; }
 .workspace-type-toolbar button { cursor: default; }
 .workspace-type-toolbar button:hover { background: #ffffff08; }
@@ -1498,7 +1506,7 @@ input:focus-visible {
 .graph-workspace-header {
   position: absolute;
   inset: 0 0 auto;
-  height: 42px;
+  height: 56px;
   display: flex;
   align-items: center;
   pointer-events: auto;
@@ -1529,7 +1537,7 @@ input:focus-visible {
   color: #eef0ff;
   font-size: 14px;
   font-weight: 600;
-  line-height: 42px;
+  line-height: 56px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1561,7 +1569,7 @@ input:focus-visible {
 
 .graph-workspace-body {
   position: absolute;
-  inset: 42px 0 0;
+  inset: 56px 0 0;
   display: flex;
   min-height: 0;
   pointer-events: auto;

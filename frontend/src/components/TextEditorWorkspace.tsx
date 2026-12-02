@@ -12,7 +12,7 @@ import { tags } from "@lezer/highlight";
 import { PYTHON_SANDBOX_EXAMPLE } from "@/lib/studio";
 import { connectedWorkspaces, type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import type { EditorDocument, Workspace } from "@/lib/types";
-import { workspaceText } from "@/lib/workspaceData";
+import { fileText, workspaceFiles, workspaceText } from "@/lib/workspaceData";
 import { registerWorkspaceFlush } from "@/lib/workspaceFlush";
 import { detectSelectionTokens, type SelectionToken } from "@/lib/selectionEditors";
 import SelectionEditors from "./SelectionEditors";
@@ -167,7 +167,7 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
   const operationRef = useRef(onOperation);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<Promise<unknown>>(Promise.resolve());
-  const incoming = connectedWorkspaces(graph, workspace.id, "incoming", "files").filter((item) => item.type === "content-source");
+  const incoming = connectedWorkspaces(graph, workspace.id, "incoming", "files").map((item) => ({ ...item, contents: workspaceFiles(item) }));
   const outgoing = connectedWorkspaces(graph, workspace.id, "outgoing", "files").filter((item) => item.type === "content-source");
   const textInputs = connectedWorkspaces(graph, workspace.id, "incoming", "text");
 
@@ -260,6 +260,24 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
     viewRef.current?.dispatch({ effects: languageCompartment.current.reconfigure(languageExtension(detected)) });
   }, [document.text, document.name]);
 
+  const textInputIds = textInputs.map((i) => i.id).sort().join(",");
+  const sourceText = textInputs.map((item) => workspaceText(item)).filter(Boolean).join("\n\n");
+  // Auto-import text from connected text sources when the editor is empty.
+  useEffect(() => {
+    if (!viewRef.current) return;
+    if (documentRef.current.text.trim().length > 0) return;
+    const source = textInputs.find((item) => Boolean(workspaceText(item)));
+    if (source) {
+      const text = workspaceText(source);
+      if (text.trim()) {
+        viewRef.current.dispatch({
+          changes: { from: 0, to: viewRef.current.state.doc.length, insert: text },
+          selection: { anchor: text.length },
+        });
+      }
+    }
+  }, [textInputIds, sourceText]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const chooseLanguage = (next: LanguageMode) => {
     languageRef.current = next;
     setLanguage(next);
@@ -309,7 +327,15 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
 
   const openFile = (sourceId: string, fileId: string) => run(async () => {
     await flushDraft();
-    applyDocument(await operationRef.current({ kind: "open", workspaceId: sourceId, fileId }));
+    const source = incoming.find((item) => item.id === sourceId);
+    if (source?.type === "content-source" || source?.type === "FileWorkspace") {
+      applyDocument(await operationRef.current({ kind: "open", workspaceId: sourceId, fileId }));
+    } else {
+      const file = source?.contents.find((item) => item.id === fileId);
+      if (!file) throw new Error("Connected file is no longer available");
+      const document = { text: await fileText(file), name: file.name, sourceWorkspaceId: sourceId, sourceFileId: fileId };
+      applyDocument(await operationRef.current({ kind: "draft", document }));
+    }
     setStatus("File opened");
   });
 
@@ -351,7 +377,7 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
 
       {picker && <div className="editor-dialog-backdrop"><div className="editor-dialog" role="dialog" aria-label={picker === "open" ? "Open connected file" : "Save to connected workspace"}>
         <header><strong>{picker === "open" ? "Open a file" : "Save document"}</strong><button type="button" aria-label="Close file dialog" onClick={() => setPicker(null)}>×</button></header>
-        <p>{picker === "open" ? "Files exposed by incoming FileWorkspace connections." : "Write text to an outgoing FileWorkspace connection."}</p>
+        <p>{picker === "open" ? "UTF-8 files exposed by incoming connections." : "Write text to an outgoing FileWorkspace connection."}</p>
         {picker === "open" ? incoming.length ? incoming.map((source) => <section key={source.id}><h4>{source.name}</h4>{source.contents.length ? source.contents.map((file) => <button className="editor-open-file" key={file.id} disabled={busy} onClick={() => openFile(source.id, file.id)}><span>▤ {file.name}</span><small>{file.mimeType}</small></button>) : <small>No files in this workspace.</small>}</section>) : <div className="editor-no-connections">Connect FileWorkspace → TextEditor to open files.</div> : outgoing.length ? <>
           <label>Destination<select aria-label="Save destination" value={destination} onChange={(event) => { setDestination(event.target.value); setOverwrite(""); }}>{outgoing.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}</select></label>
           <label>File<select aria-label="Save file" value={overwrite} onChange={(event) => { setOverwrite(event.target.value); const file = outgoing.find((target) => target.id === destination)?.contents.find((file) => file.id === event.target.value); if (file) setFilename(file.name); }}><option value="">Create a new file</option>{outgoing.find((target) => target.id === destination)?.contents.map((file) => <option key={file.id} value={file.id}>Overwrite {file.name}</option>)}</select></label>

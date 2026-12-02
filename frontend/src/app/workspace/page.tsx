@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import FullscreenWorkspaceView from "@/components/FullscreenWorkspaceView";
 import Link from "next/link";
 
-import type { Graph, Workspace } from "@/lib/types";
+import type { Graph } from "@/lib/types";
 import { fetchGraph } from "@/lib/graphApi";
 
 export default function WorkspacePage() {
@@ -16,9 +16,9 @@ function WorkspacePageContent() {
   const workspaceId = useSearchParams().get("id") ?? "";
   const [snapshot, setSnapshot] = useState<{ id: string; graph: Graph } | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
-  const graph = snapshot?.id === workspaceId ? snapshot.graph : { workspaces: [], wires: [] };
-  const workspace: Workspace | null = graph.workspaces.find((item) => item.id === workspaceId) ?? null;
-  const loading = Boolean(workspaceId) && snapshot?.id !== workspaceId && failedId !== workspaceId;
+  const graph = snapshot ? (snapshot.id === workspaceId ? snapshot.graph : { workspaces: [], wires: [] }) : null;
+  const workspace = graph ? graph.workspaces.find((item) => item.id === workspaceId) ?? null : null;
+  const loading = !snapshot || (Boolean(workspaceId) && snapshot.id !== workspaceId && failedId !== workspaceId);
 
   useEffect(() => {
     let active = true;
@@ -62,7 +62,7 @@ function WorkspacePageContent() {
         <FullscreenWorkspaceView
           key={workspace.id}
           initialWorkspace={workspace}
-          initialGraph={graph}
+          initialGraph={graph!}
         />
       ) : (
         <div className="fs-main">

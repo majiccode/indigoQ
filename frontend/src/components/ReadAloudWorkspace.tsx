@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { connectedWorkspaces, type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import { workspaceText } from "@/lib/workspaceData";
 import { appendedText, SpeechQueue } from "@/lib/readAloud";
+import { clearLive, publishLive } from "@/lib/studioRuntime";
 import { StudioShell, useStudio } from "./StudioKit";
 
 export default function ReadAloudWorkspace(props: TypedWorkspaceProps) {
@@ -25,6 +26,13 @@ export default function ReadAloudWorkspace(props: TypedWorkspaceProps) {
   const rate = Math.max(0.5, Math.min(2, Number(app.state.settings.ttsRate) || 1));
   const pitch = Math.max(0, Math.min(2, Number(app.state.settings.ttsPitch ?? 1)));
   useEffect(() => { settings.current = app.state.settings; }, [app.state.settings]);
+  useEffect(() => {
+    publishLive(props.workspace.id, { text });
+    return () => clearLive(props.workspace.id);
+  }, [props.workspace.id, text]);
+  useEffect(() => {
+    if (app.state.output !== text) app.patch({ output: text });
+  }, [app, text]);
   useEffect(() => {
     if (!("speechSynthesis" in window)) { const timer = setTimeout(() => setAvailable(false), 0); return () => clearTimeout(timer); }
     const synth = window.speechSynthesis;

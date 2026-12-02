@@ -352,8 +352,8 @@ export default function UsbDebugWorkspace(props: TypedWorkspaceProps) {
           </select>
           {inEndpoint !== null && <span style={{ fontSize: 11, color: "#bac9ae" }}>IN endpoint {inEndpoint}</span>}
           {outEndpoint !== null && <span style={{ fontSize: 11, color: "#bac9ae" }}>OUT endpoint {outEndpoint}</span>}
-          <label>IN <select aria-label="IN endpoint" value={inEndpoint ?? ""} disabled={reading} onChange={(e) => setInEndpoint(e.target.value ? Number(e.target.value) : null)}><option value="">None</option>{[...new Set(interfaces.filter((i) => i.number === selectedInterface && i.alternate === selectedAlternate).flatMap((i) => i.endpoints.filter((e) => e.direction === "in").map((e) => e.endpointNumber)))].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-          <label>OUT <select aria-label="OUT endpoint" value={outEndpoint ?? ""} disabled={reading} onChange={(e) => setOutEndpoint(e.target.value ? Number(e.target.value) : null)}><option value="">None</option>{[...new Set(interfaces.filter((i) => i.number === selectedInterface && i.alternate === selectedAlternate).flatMap((i) => i.endpoints.filter((e) => e.direction === "out").map((e) => e.endpointNumber)))].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label>IN <select aria-label="IN endpoint" value={inEndpoint ?? ""} disabled={reading} onChange={(e) => setInEndpoint(e.target.value ? Number(e.target.value) : null)}><option value="">None</option>{[...new Set(interfaces.filter((i) => i.number === selectedInterface && i.alternate === selectedAlternate).flatMap((i) => i.endpoints.filter((e) => e.direction === "in").map((e) => e.endpointNumber)))].map((n) => <option key={"endpoint-" + n} value={n}>{n}</option>)}</select></label>
+          <label>OUT <select aria-label="OUT endpoint" value={outEndpoint ?? ""} disabled={reading} onChange={(e) => setOutEndpoint(e.target.value ? Number(e.target.value) : null)}><option value="">None</option>{[...new Set(interfaces.filter((i) => i.number === selectedInterface && i.alternate === selectedAlternate).flatMap((i) => i.endpoints.filter((e) => e.direction === "out").map((e) => e.endpointNumber)))].map((n) => <option key={"endpoint-" + n} value={n}>{n}</option>)}</select></label>
         </div>
 
         <div className="tool-toolbar" style={{ marginTop: 6, gap: 8 }}>
@@ -375,7 +375,7 @@ export default function UsbDebugWorkspace(props: TypedWorkspaceProps) {
 
         <div className="usb-log" aria-label="USB traffic log">
           {log.map((line, i) => (
-            <div key={i} style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11, padding: 2, borderBottom: "1px solid #ffffff0b" }}>
+            <div key={"log-" + i} style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11, padding: 2, borderBottom: "1px solid #ffffff0b" }}>
               {line}
             </div>
           ))}

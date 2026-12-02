@@ -1,0 +1,17 @@
+{
+  "format": "indigoq", "version": 1,
+  "graph": {
+    "workspaces": [
+      { "id": "ocr-guide", "name": "Start here — OCR", "type": "text-editor", "x": 0, "y": 0, "width": 400, "height": 480, "contents": [], "editor": { "name": "README.txt", "sourceWorkspaceId": null, "sourceFileId": null, "text": "OCR / DOCUMENT EXTRACTOR\n\n1. Drop a scanned image or PDF into Sample Files.\n2. Choose the file, pick a language, and Run OCR.\n3. Extracted text appears in Extracted Text; word bounding boxes appear in OCR Dashboard.\n4. Wire Extracted Text → Ollama to summarize, or OCR Dashboard → Data Table to filter words.\n\nRequires tesseract and poppler-utils (pdftoppm) on the backend host." } },
+      { "id": "ocr-files", "name": "Sample Files", "type": "content-source", "x": 470, "y": 0, "width": 360, "height": 260, "contents": [{ "id": "sample-img", "name": "sample.png", "mimeType": "image/png", "size": 70, "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }] },
+      { "id": "ocr", "name": "OCR", "type": "ocr", "x": 900, "y": 0, "width": 520, "height": 620, "contents": [], "tool": { "kind": "ocr", "settings": { "language": "eng", "psm": 3, "operation": "ocr-image" }, "text": "", "output": "" } },
+      { "id": "ocr-text", "name": "Extracted Text", "type": "text-editor", "x": 1500, "y": 0, "width": 460, "height": 620, "contents": [], "editor": { "name": "ocr-result.txt", "sourceWorkspaceId": null, "sourceFileId": null, "text": "" } },
+      { "id": "ocr-dashboard", "name": "OCR Dashboard", "type": "dashboard", "x": 2040, "y": 0, "width": 560, "height": 620, "contents": [], "tool": { "kind": "dashboard", "settings": {}, "text": "OCR word positions", "output": "" } }
+    ],
+    "wires": [
+      { "id": "files-to-ocr", "source": "ocr-files", "sourcePort": { "side": "right", "t": 0.5 }, "target": "ocr", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "ocr-to-text", "source": "ocr", "sourcePort": { "side": "right", "t": 0.5 }, "target": "ocr-text", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "ocr-to-dashboard", "source": "ocr", "sourcePort": { "side": "right", "t": 0.7 }, "target": "ocr-dashboard", "targetPort": { "side": "left", "t": 0.5 } }
+    ]
+  }
+}

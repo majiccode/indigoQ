@@ -6,12 +6,14 @@ import { transformInput } from "@/lib/transform";
 import { autoUpdateEnabled } from "@/lib/autoUpdate";
 import { inputFingerprint } from "@/lib/dataflow";
 import { useAutoProcess } from "./useAutoProcess";
-import { StudioShell, SourceSelect, sourceText, useStudio } from "./StudioKit";
+import { workspaceInputText } from "@/lib/workspaceData";
+import { StudioShell, SourceSelect, useStudio } from "./StudioKit";
 
 export default function TransformWorkspace(props: TypedWorkspaceProps) {
   const app = useStudio(props, "transform");
   const mode = String(app.state.settings.mode ?? "path");
-  const input = sourceText(app.sources, app.state.settings.source, String(app.state.settings.input ?? "[{\"name\":\"sample\",\"value\":2}]"));
+  const source = app.state.settings.source ? app.sources.find((item) => item.id === app.state.settings.source) : app.sources[0];
+  const input = source ? workspaceInputText(source, props.graph, true) : String(app.state.settings.input ?? "[{\"name\":\"sample\",\"value\":2}]");
   const autoUpdate = autoUpdateEnabled(props.workspace);
   const signature = inputFingerprint(JSON.stringify([input, mode, app.state.text, app.state.settings.path, app.state.settings.contains, app.state.settings.pattern, app.state.settings.flags]));
   const latest = useRef(app);

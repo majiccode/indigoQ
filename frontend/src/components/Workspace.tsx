@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import BlankWorkspace from "./BlankWorkspace";
 import "./workspaceTypes";
@@ -26,6 +26,14 @@ export default function Workspace({ workspace, graph, onGraphChange, onWorkspace
   const definition = getWorkspaceType(workspace.type);
   const [inputSnapshot, setInputSnapshot] = useState(graph);
   const autoUpdate = autoUpdateEnabled(workspace);
+
+  // Keep inputSnapshot in sync with the live graph so connected sources are always visible.
+  // Auto-update only controls whether the tool automatically re-processes inputs.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setInputSnapshot(graph);
+  }, [graph]);
+
   const inputGraph = autoUpdate ? graph : {
     ...inputSnapshot,
     workspaces: inputSnapshot.workspaces.map((item) => item.id === workspace.id ? { ...workspace, autoUpdate } : item),
@@ -63,7 +71,7 @@ export default function Workspace({ workspace, graph, onGraphChange, onWorkspace
     <section className={`workspace-content${workspace.type === null ? " workspace-untyped" : ""}`} data-workspace-id={workspace.id} aria-label={`${workspace.name} contents`}>
       {workspace.type !== null && (
         <div className="workspace-type-toolbar" onDoubleClick={(event) => { event.stopPropagation(); onExpand?.(); }}>
-          {definition && <span className="workspace-io-label">{definition.inputs.join(", ") || "—"} → ${definition.outputs.join(", ") || "—"}</span>}
+          {definition && <span className="workspace-io-label">{definition.inputs.join(", ") || "—"} → {definition.outputs.join(", ") || "—"}</span>}
            {!!definition?.inputs.length && <><span className="workspace-flow-state" role="status">{inputState(graph, inputSnapshot, workspace.id, autoUpdate)}</span><label className="workspace-auto-update" title="Follow incoming data. Ollama Run, recording and playback remain manual."><input type="checkbox" aria-label="Auto-update connected inputs" checked={autoUpdate} onChange={(event) => {
             const enabled = event.target.checked;
             setInputSnapshot(graph);
