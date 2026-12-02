@@ -51,6 +51,7 @@ jobs:
             brew install ffmpeg tesseract poppler
           elif [ "${{ runner.os }}" = "Windows" ]; then
             choco install ffmpeg tesseract -y
+            echo "C:\Program Files\Tesseract-OCR" >> "$GITHUB_PATH"
           fi
       - name: Build and check
         run: node scripts/build.mjs --check
