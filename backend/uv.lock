@@ -551,7 +551,7 @@ wheels = [
 
 [[package]]
 name = "indigoq-api"
-version = "0.1.12"
+version = "0.1.13"
 source = { virtual = "." }
 dependencies = [
     { name = "bleak" },
