@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
@@ -34,7 +33,7 @@ class TranscribeResult(ApiModel):
     size: int
 
 
-def _make_decode_input(store: Optional[GraphStore]):
+def _make_decode_input(store: GraphStore | None):
     def _decode_input(data_url: str) -> tuple[str, bytes]:
         # Accept backend file references directly (avoids base64 round-trip through frontend)
         if data_url.startswith("/api/files/") and store is not None:
@@ -101,10 +100,12 @@ def _extract_audio(ffmpeg: str, input_path: Path, wav_path: Path) -> None:
     )
     if process.returncode != 0 or not wav_path.is_file():
         detail = process.stderr.strip()[-4000:]
-        raise HTTPException(500, detail or f"FFmpeg audio extraction failed (exit {process.returncode})")
+        raise HTTPException(
+            500, detail or f"FFmpeg audio extraction failed (exit {process.returncode})"
+        )
 
 
-def create_router(store: Optional[GraphStore] = None) -> APIRouter:
+def create_router(store: GraphStore | None = None) -> APIRouter:
     decode_input = _make_decode_input(store)
 
     @router.post("/transcribe")

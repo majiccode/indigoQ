@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
@@ -49,7 +49,7 @@ class OcrResult(ApiModel):
     size: int
 
 
-def _make_decode_input(store: Optional[GraphStore]):
+def _make_decode_input(store: GraphStore | None):
     def _decode_input(data_url: str) -> tuple[str, bytes]:
         # Accept backend file references directly (avoids base64 round-trip through frontend)
         if data_url.startswith("/api/files/") and store is not None:
@@ -187,7 +187,7 @@ def _convert_pdf_to_images(pdftoppm: str, pdf_path: Path, out_dir: Path) -> list
     return images
 
 
-def create_router(store: Optional[GraphStore] = None) -> APIRouter:
+def create_router(store: GraphStore | None = None) -> APIRouter:
     decode_input = _make_decode_input(store)
 
     @router.post("/ocr")
@@ -205,7 +205,9 @@ def create_router(store: Optional[GraphStore] = None) -> APIRouter:
                 all_words: list[dict] = []
                 all_text: list[str] = []
                 for index, image_path in enumerate(images):
-                    text, words = _run_tesseract(tesseract, image_path, request.language, request.psm)
+                    text, words = _run_tesseract(
+                        tesseract, image_path, request.language, request.psm
+                    )
                     if text:
                         all_text.append(text)
                     for word in words:
@@ -222,7 +224,9 @@ def create_router(store: Optional[GraphStore] = None) -> APIRouter:
                     image_path.unlink(missing_ok=True)
                 extracted_text = "\n".join(all_text)
             else:
-                text, all_words = _run_tesseract(tesseract, input_path, request.language, request.psm)
+                text, all_words = _run_tesseract(
+                    tesseract, input_path, request.language, request.psm
+                )
                 extracted_text = text
 
             return OcrResult(

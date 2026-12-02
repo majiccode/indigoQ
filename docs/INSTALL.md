@@ -136,6 +136,20 @@ size. Use the trash icon on a file to remove it.
 
 ## Try the creative workspaces
 
+First launch opens an empty canvas. Right-drag to draw a workspace, or choose
+**Graph files → Examples** for a ready-wired project. Existing saved canvases
+load normally.
+
+Try **Aurora Instrument** to replay a saved gesture performance through Signal
+Loom into a luminous display and optional synth. Click **Play** in Performance
+Tape and, for sound, **Start audio** in Soft Synth. **Thermal Detective** replays
+a synthetic overheating incident with bookmarks, historical tables, and a
+hysteresis alarm. Both include editable controls and saved recordings; no
+hardware or AI is required. **New recording** replaces the demo capture.
+
+See the [Signal Loom and Time Machine reference](WORKSPACES.md#signal-loom) for
+mapping settings, recording limits, and import/export details.
+
 Open the file-menu icon in the app header and choose **Examples → Creative
 Workshop**. Save your current canvas before loading an example, because it
 replaces the graph.

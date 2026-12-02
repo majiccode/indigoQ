@@ -14,12 +14,18 @@ persisted locally and to a small FastAPI service.
 
 ## See it in action
 
+**New: Signal Loom + Time Machine.** Map live values into light, sound, and motion;
+record experiments, bookmark moments, and replay them through your canvas. Try
+**Examples → Aurora Instrument** or **Thermal Detective** with included recordings
+and no hardware or AI setup. See [v0.1.14 release notes](docs/releases/v0.1.14.md).
+
 **New here?** Open **Graph files → Examples** and try **PDF Read-aloud**,
 **Chart Studio**, or **Notes to Structured Data**. Each includes sample input and
 a Start here guide. See [three first workflows](docs/FIRST_WORKFLOWS.md) for
 steps and a first-user feedback checklist.
 
-The header's **Start here** button opens these starters directly and lets you
+First launch opens an empty canvas. Right-drag to draw a workspace, or use the
+**Choose a starter** hint to open starter workflows and
 save the current graph before replacing it. Workspace input badges distinguish
 live inputs, captured snapshots, and newly available input; Run and Import
 remain explicit where appropriate.

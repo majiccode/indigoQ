@@ -1,6 +1,6 @@
-import json
 import base64
 import io
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -14,17 +14,37 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "frontend" / "public" / "exampl
 
 def test_signal_loom_and_time_machine_roundtrip(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path / "graph.json"))
-    frame = {"time": 0, "text": "sensor", "table": {"kind": "data-table", "columns": ["heartRate"], "rows": [["90"]]}, "controls": {"frequency": 400}}
-    graph = {"workspaces": [
-        {"id": kind, "name": kind, "type": kind, "x": i * 600, "y": 0, "width": 500, "height": 400,
-         "tool": {"kind": kind, "settings": {"controls": json.dumps(frame["controls"])},
-                  "text": json.dumps({"version": 1, "sourceName": "Sensor", "frames": [frame], "bookmarks": [{"name": "Start", "time": 0}]}) if kind == "time-machine" else '[{"name":"frequency","input":"heartRate"}]',
-                  "output": "sensor" if kind == "time-machine" else json.dumps(frame["controls"]), "table": frame["table"] if kind == "time-machine" else None}}
-        for i, kind in enumerate(["signal-loom", "time-machine"])
-    ], "wires": []}
+    frame = {
+        "time": 0, "text": "sensor",
+        "table": {"kind": "data-table", "columns": ["heartRate"], "rows": [["90"]]},
+        "controls": {"frequency": 400},
+    }
+    recording = json.dumps({
+        "version": 1, "sourceName": "Sensor", "frames": [frame],
+        "bookmarks": [{"name": "Start", "time": 0}],
+    })
+    graph = {
+        "workspaces": [
+            {
+                "id": kind, "name": kind, "type": kind,
+                "x": i * 600, "y": 0, "width": 500, "height": 400,
+                "tool": {
+                    "kind": kind, "settings": {"controls": json.dumps(frame["controls"])},
+                    "text": recording if kind == "time-machine"
+                    else '[{"name":"frequency","input":"heartRate"}]',
+                    "output": "sensor" if kind == "time-machine"
+                    else json.dumps(frame["controls"]),
+                    "table": frame["table"] if kind == "time-machine" else None,
+                },
+            }
+            for i, kind in enumerate(["signal-loom", "time-machine"])
+        ],
+        "wires": [],
+    }
     response = client.post("/api/graph/import", json=graph)
     assert response.status_code == 200, response.text
-    assert client.get("/api/graph/export").json()["workspaces"] == Graph.model_validate(graph).model_dump(mode="json")["workspaces"]
+    expected = Graph.model_validate(graph).model_dump(mode="json")["workspaces"]
+    assert client.get("/api/graph/export").json()["workspaces"] == expected
 
 
 def test_practical_example_sql_and_python_match_saved_results(tmp_path: Path) -> None:
@@ -40,17 +60,24 @@ def test_practical_example_sql_and_python_match_saved_results(tmp_path: Path) ->
                 for wire in graph["wires"]
                 if wire["target"] == workspace["id"]
             ]
-            tables = [source if source["kind"] == "data-table" else source["table"] for source in sources]
-            response = client.post("/api/studio/sql", json={"query": workspace["tool"]["text"], "tables": tables})
+            tables = [
+                source if source["kind"] == "data-table" else source["table"] for source in sources
+            ]
+            response = client.post(
+                "/api/studio/sql", json={"query": workspace["tool"]["text"], "tables": tables}
+            )
             assert response.status_code == 200, response.text
             assert response.json()["table"] == workspace["tool"]["table"]
 
     graph = json.loads((EXAMPLES / "sensor-analysis.json").read_text())["graph"]
-    samples = next(workspace for workspace in graph["workspaces"] if workspace["id"] == "sensor-samples")
-    analysis = next(workspace for workspace in graph["workspaces"] if workspace["id"] == "sensor-analysis")
+    samples = next(w for w in graph["workspaces"] if w["id"] == "sensor-samples")
+    analysis = next(w for w in graph["workspaces"] if w["id"] == "sensor-analysis")
     response = client.post("/api/studio/python", json={
         "code": analysis["tool"]["text"], "timeout": 8,
-        "inputs": {"tables": [{"name": samples["name"], "columns": samples["tool"]["columns"], "rows": samples["tool"]["rows"]}]},
+        "inputs": {"tables": [{
+            "name": samples["name"], "columns": samples["tool"]["columns"],
+            "rows": samples["tool"]["rows"],
+        }]},
     })
     assert response.status_code == 200, response.text
     assert not any(section["error"] for section in response.json()["sections"])

@@ -2,7 +2,7 @@
 
 import sqlite3
 import time
-from typing import Literal, Optional
+from typing import Literal
 from urllib.parse import urlparse
 
 import httpx
@@ -143,7 +143,7 @@ def query_tables(body: SqlRequest) -> dict:
         connection.close()
 
 
-def create_router(store: Optional[GraphStore] = None) -> APIRouter:
+def create_router(store: GraphStore | None = None) -> APIRouter:
     if store is not None:
         router.add_api_route("/load-url", make_load_url(store), methods=["POST"])
     return router
