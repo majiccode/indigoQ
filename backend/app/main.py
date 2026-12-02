@@ -39,7 +39,7 @@ from .studio import create_router as create_studio_router
 from .system import router as system_router
 from .transcribe import create_router as create_transcribe_router
 
-APP_VERSION = "0.1.14"
+APP_VERSION = "0.1.15"
 CONTENT_SOURCE_TYPE = "content-source"
 DEFAULT_DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "graph.json"
 DEFAULT_ORIGINS = (
