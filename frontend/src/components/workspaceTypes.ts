@@ -17,6 +17,7 @@ import ImageWorkspace from "./ImageWorkspace";
 import ASCIIArtWorkspace from "./ASCIIArtWorkspace";
 import AmbientMoodWorkspace from "./AmbientMoodWorkspace";
 import UsbDebugWorkspace from "./UsbDebugWorkspace";
+import BleExplorerWorkspace from "./BleExplorerWorkspace";
 import ModelBenchWorkspace from "./ModelBenchWorkspace";
 import KnowledgeWorkspace from "./KnowledgeWorkspace";
 import DashboardWorkspace from "./DashboardWorkspace";
@@ -60,4 +61,5 @@ registerWorkspaceType({ type: "text-to-speech", name: "Text to Speech", descript
 registerWorkspaceType({ type: "timeline", name: STUDIO_NAMES.timeline, description: "Animate parameters and record incoming knob movements.", inputs: ["controls"], outputs: ["controls", "table", "text"], component: TimelineWorkspace });
 registerWorkspaceType({ type: "transform", name: STUDIO_NAMES.transform, description: "JSON paths, filtering, templates, and regex extraction.", inputs: ["text", "table"], outputs: ["text", "table"], component: TransformWorkspace });
 registerWorkspaceType({ type: "usb-debug", name: STUDIO_NAMES["usb-debug"], description: "Interrogate USB devices: read/write endpoints, view traffic as hex and ASCII, publish data as text.", inputs: [], outputs: ["text"], component: UsbDebugWorkspace });
+registerWorkspaceType({ type: "ble-explorer", name: STUDIO_NAMES["ble-explorer"], description: "Scan BLE peripherals, subscribe to GATT characteristics, and publish live heart rate, temperature, and battery readings as a table and text.", inputs: [], outputs: ["text", "table"], component: BleExplorerWorkspace });
 registerWorkspaceType({ type: "world-workspace", name: STUDIO_NAMES["world-workspace"], description: "Scene composer. Place model instances, position them, export world JSON. Wire ModelWorkspace → here for models.", inputs: ["text", "controls"], outputs: ["text", "files"], component: WorldWorkspace });

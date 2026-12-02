@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .bluetooth import router as bluetooth_router
 from .models import (
     AutoUpdateRequest,
     ContentEntry,
@@ -66,6 +67,7 @@ def create_app(data_file: Path | None = None) -> FastAPI:
         allow_headers=["*"],
         max_age=600,
     )
+    app.include_router(bluetooth_router)
     app.include_router(ollama_router)
     app.include_router(studio_router)
     app.include_router(python_sandbox_router)

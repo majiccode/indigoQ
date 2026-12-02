@@ -277,6 +277,7 @@ Additional mini-apps are available from the workspace type picker. See the
 | **ASCII Art** | Render connected images as ASCII or braille art, or Data Table / Math Lab tables as sparklines. Output is text — wire to Document Preview, Text to Speech, or any text consumer. Publish saves a `.txt` file into connected FileWorkspaces. |
 | **Ambient Mood** | Derive ambient controls (mood color, intensity, tempo, brightness, saturation) from connected text keywords or table statistics. Outputs `controls` — wire to Audio Lab, Simulation Lab, Dashboard, or Shared Controls to drive ambient behavior from document sentiment. |
 | **USB Debug** | Interrogate USB devices: connect, claim interfaces, read/write endpoints, view traffic as hex and ASCII. Chrome/Edge only, localhost or HTTPS, user approval required. Outputs text — wire to Document Preview or Text to Speech. |
+| **BLE Explorer** | Scan Bluetooth Low Energy peripherals, subscribe to GATT notifications, and read heart rate, temperature, and battery values. Chrome/Edge only, localhost or HTTPS, user approval required. Outputs a live table and text — wire to Dashboard, Chart Studio, Data Table, or Text to Speech. |
 | **Electronic Workshop** | Circuit editor with component templates, built-in examples, connection checks, design JSON, and a downloadable planning package. |
 | **3D Modeler** | Add sample meshes, import model JSON, change mesh colors, and export reusable model JSON. |
 | **World Builder** | Place meshes from connected model exports, edit instance positions and scale, and export scene JSON. |
@@ -384,6 +385,21 @@ On Windows, the device may need a WinUSB or libusbK driver so Windows releases t
 
 See the [USB Debug reference](docs/WORKSPACES.md#usb-debug) for current connection
 and read-loop constraints.
+
+### BLE Explorer — stream Bluetooth sensors
+
+Wire **BLE Explorer** → **Dashboard**, **Chart Studio**, or **Data Table** to chart live sensor readings, or → any text consumer to inspect the log.
+
+- **Find devices** — **Find Devices** lists nearby advertisements and previously authorized devices when Chrome's experimental scanning APIs are available. Without those APIs it runs **Server Scan** through the Python backend using the server machine's Bluetooth adapter. Standard Web Bluetooth still requires **Browser Chooser** approval for GATT access to a new device. Requires Web Bluetooth in Chrome/Edge over localhost or HTTPS for connecting.
+- **Services** — GATT services and characteristics are discovered automatically. Device Information and Battery readable values are read once after connecting.
+- **Subscribe** — use **Subscribe** on a notify/indicate characteristic (heart rate, temperature, battery, humidity, pressure) to stream values, or **Subscribe All**.
+- **Read** — **Read** requests a value once from a readable characteristic.
+- **Live output** — numeric readings update a rolling table with `time` plus one column per metric, and a text log. The table and output are saved with the graph and published live to connected Dashboard cards.
+- **Clear** — **Clear Readings** resets the metrics, log, and published output.
+
+Standard decoders cover Heart Rate Measurement, Health Thermometer, Environmental Sensing temperature/humidity/pressure, Battery Level, Body Sensor Location, and Device Information strings. Unknown characteristics are shown as hex with an ASCII preview.
+
+See the [BLE Explorer reference](docs/WORKSPACES.md#ble-explorer) for details and browser constraints.
 
 ### Electronic Workshop, 3D Modeler, and World Builder
 

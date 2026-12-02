@@ -20,6 +20,7 @@ const { parseControls, savedControls, selectPath, searchPassages, studioDefault 
 const { parseCircuit, circuitNets, checkCircuit, pinPosition } = load("circuit");
 const { parseMeshes, parseWorld, projectVertex, transformVertex, drawScene, IDENTITY } = load("scene3d");
 const { parseHexBytes, transferBytes } = load("usb");
+const { parseBleCharacteristic, bleServiceName, bleCharacteristicName, shortBleUuid } = load("ble");
 const { isVideo } = load("media");
 const { SpeechQueue, speechChunks, appendedText } = load("readAloud");
 const { inputState, inputFingerprint, hasPublishedOutput } = load("dataflow");
@@ -163,6 +164,46 @@ test("USB sends strict byte pairs and logs only a transfer view's actual bytes",
   for (const input of ["", "F", "XYZ", "DE A", "0xFF", "GG"]) assert.throws(() => parseHexBytes(input), /byte pairs/);
   const buffer = new Uint8Array([99, 1, 2, 88]).buffer;
   assert.deepEqual([...transferBytes(new DataView(buffer, 1, 2))], [1, 2]);
+});
+
+test("BLE standard characteristics decode heart rate, temperature, battery, and generic bytes", () => {
+  assert.equal(bleServiceName("180d"), "Heart Rate");
+  assert.equal(bleCharacteristicName("00002a37-0000-1000-8000-00805f9b34fb"), "Heart Rate Measurement");
+  assert.equal(shortBleUuid("2a19"), "0x2A19");
+  const view = (bytes) => new DataView(Uint8Array.from(bytes).buffer);
+
+  const heartRate = parseBleCharacteristic("2a37", view([0x00, 72]));
+  assert.equal(heartRate.name, "Heart Rate Measurement");
+  assert.equal(heartRate.numeric, 72);
+  assert.equal(heartRate.unit, "bpm");
+
+  const wideHeartRate = parseBleCharacteristic("00002a37-0000-1000-8000-00805f9b34fb", view([0x11, 0x2c, 0x01, 0x00, 0x04]));
+  assert.equal(wideHeartRate.numeric, 300);
+  assert.match(wideHeartRate.detail, /RR 1000 ms/);
+
+  const temperature = new DataView(new ArrayBuffer(5));
+  temperature.setUint8(0, 0);
+  temperature.setFloat32(1, 36.5, true);
+  const thermometer = parseBleCharacteristic("2a1c", temperature);
+  assert.equal(thermometer.name, "Temperature Measurement");
+  assert.equal(thermometer.unit, "°C");
+  assert.ok(Math.abs(thermometer.numeric - 36.5) < 0.001);
+
+  const battery = parseBleCharacteristic("2a19", view([87]));
+  assert.equal(battery.numeric, 87);
+  assert.equal(battery.unit, "%");
+
+  const ambient = parseBleCharacteristic("2a6e", view([0x34, 0x12]));
+  assert.ok(Math.abs(ambient.numeric - 46.6) < 0.001);
+  assert.ok(Math.abs(parseBleCharacteristic("2a6f", view([0x10, 0x27])).numeric - 100) < 0.001);
+
+  const manufacturer = parseBleCharacteristic("2a29", new DataView(new TextEncoder().encode("Acme").buffer));
+  assert.equal(manufacturer.value, "Acme");
+
+  const unknown = parseBleCharacteristic("1234", view([0xde, 0xad]));
+  assert.equal(unknown.value, "DE AD");
+  assert.match(unknown.detail, /ASCII/);
+  assert.equal(parseBleCharacteristic("2a37", new DataView(new ArrayBuffer(0))).value, "—");
 });
 
 test("3D rendering centers projected faces and honors solid mode and culling", () => {

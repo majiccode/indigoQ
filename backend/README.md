@@ -14,8 +14,11 @@ uv run uvicorn app.main:app --reload --port 8787
 - `POST /api/graph/import`: validate and replace a complete graph.
 - `GET /api/graph/export`: export a portable graph with embedded files.
 - `PUT /api/workspaces/{id}/tool`: save tool settings, drafts, and published outputs.
+- `GET /api/studio/bluetooth/scan`: best-effort BLE discovery through `bleak` on
+  the backend host. Returns name, address, RSSI, and advertised service UUIDs.
+  Browsers still use Web Bluetooth for GATT connection and subscriptions.
 
-The schema includes `ascii-art`, `ambient-mood`, `usb-debug`,
+The schema includes `ascii-art`, `ambient-mood`, `usb-debug`, `ble-explorer`,
 `electronic-workspace`, `model-workspace`, `world-workspace`, and
 `python-sandbox`. They use the shared studio state: `kind`, `settings`, `text`,
 `output`, optional `table`, and `files`. Circuit/model/scene drafts live in
@@ -29,10 +32,13 @@ subprocess, and out-of-workdir writes. It captures stdout, stderr, tables, and
 matplotlib/PIL images per `# %%` section. Packages include numpy, matplotlib,
 and Pillow.
 
-Image conversion, mood analysis, circuit editing, 3D rendering, and WebUSB run in
-the browser. USB device handles and animation sessions are not stored in graph
-JSON. The backend validates graph types/references and persists saved state and
-files. See the [workspace reference](../docs/WORKSPACES.md) for formats and behavior.
+Image conversion, mood analysis, circuit editing, 3D rendering, and WebUSB run
+in the browser. Web Bluetooth GATT access and BLE subscriptions also run in the
+browser; `GET /api/studio/bluetooth/scan` is an optional discovery fallback when
+the experimental browser scan API is unavailable. Device handles, BLE
+subscriptions, and animation sessions are not stored in graph JSON. The backend
+validates graph types/references and persists saved state and files. See the
+[workspace reference](../docs/WORKSPACES.md) for formats and behavior.
 
 ## Verification
 

@@ -187,6 +187,7 @@ export default function CanvasBoard({
   const [zoomPct, setZoomPct] = useState(100);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [choosingType, setChoosingType] = useState(false);
+  const [typeQuery, setTypeQuery] = useState("");
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
   const [graphEpoch, setGraphEpoch] = useState(0);
   const [, setDragTick] = useState(0);
@@ -1405,6 +1406,11 @@ export default function CanvasBoard({
     ? graph.workspaces.find((item) => item.id === selectedWorkspaceId)
     : undefined;
   const showTypeChooser = !!selectedWorkspace && !selectedWorkspace.type;
+  const normalizedTypeQuery = typeQuery.trim().toLowerCase();
+  const visibleWorkspaceTypes = getWorkspaceTypes()
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .filter((type) => !normalizedTypeQuery || `${type.name} ${type.type} ${type.description}`.toLowerCase().includes(normalizedTypeQuery));
 
   // Position the type-chooser float above the selected workspace (screen-space, not zoom-scaled).
   // Reads viewportRef during render to position an overlay; kept in sync via pan/zoom re-renders.
@@ -1535,12 +1541,29 @@ export default function CanvasBoard({
 
       {showTypeChooser && selectedWorkspace && (
         <div className="workspace-type-float" style={{ top: floatAnchor!.y - 40, left: floatAnchor!.x + 8 }}>
-          <button type="button" className="workspace-type-float-button" aria-label="Set workspace type" onClick={() => setChoosingType(!choosingType)}>
+          <button type="button" className="workspace-type-float-button" aria-label="Set workspace type" onClick={() => {
+            if (choosingType) setTypeQuery("");
+            setChoosingType(!choosingType);
+          }}>
             <span aria-hidden>◇</span> Type
           </button>
           {choosingType && (
             <div className="workspace-type-float-menu" role="menu" aria-label="Workspace types" onDoubleClick={(event) => event.stopPropagation()}>
-              {getWorkspaceTypes().map((type) => (
+              <input
+                className="workspace-type-search"
+                aria-label="Search workspace types"
+                placeholder="Search types…"
+                value={typeQuery}
+                autoFocus
+                onChange={(event) => setTypeQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setTypeQuery("");
+                    setChoosingType(false);
+                  }
+                }}
+              />
+              {visibleWorkspaceTypes.map((type) => (
                 <button key={type.type} type="button" role="menuitem" onClick={async () => {
                   try { await setWorkspaceType(type.type); }
                   catch (reason) { setUploadError(reason instanceof Error ? reason.message : "Unable to set type"); }
@@ -1548,6 +1571,7 @@ export default function CanvasBoard({
                   <strong>{type.name}</strong><small>{type.description}</small>
                 </button>
               ))}
+              {!visibleWorkspaceTypes.length && <small className="workspace-type-empty">No types match “{typeQuery.trim()}”.</small>}
             </div>
           )}
         </div>

@@ -18,6 +18,7 @@ StudioKind = Literal[
     "ascii-art",
     "ambient-mood",
     "usb-debug",
+    "ble-explorer",
     "diff",
     "image-studio",
     "sql",

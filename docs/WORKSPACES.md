@@ -13,6 +13,7 @@ Export Files workspace. Each tool is also available from the workspace picker.
 | Circuit parts or imported circuit JSON | Electronic Workshop → FileWorkspace | Circuit JSON or text planning notes |
 | Sample meshes or model JSON | 3D Modeler → World Builder → FileWorkspace | Reusable models and self-contained scenes |
 | Browser-approved USB device | USB Debug → Document Preview / Ollama | Published traffic log |
+| Browser-approved BLE peripheral | BLE Explorer → Dashboard / Chart Studio | Live sensor table and log |
 | TextEditor code + text/table inputs | Python Sandbox → Data Table / Ollama / FileWorkspace | Section outputs, tables, and matplotlib/PIL images |
 
 Edits to circuits, model geometry, scene instances, and tool settings are saved
@@ -86,6 +87,43 @@ The log keeps up to 200 timestamped entries and publishes its text to downstream
 consumers. **Clear Log** clears the published output too. Graph loading does not
 reconnect hardware or start reads. Removing the workspace closes its device.
 On Windows, claiming an interface may require a WinUSB or libusbK driver.
+
+## BLE Explorer
+
+Requires Web Bluetooth in a Chrome/Edge browser on localhost or HTTPS for GATT
+access. Click **Find Devices** to list nearby advertisements (experimental Chrome
+scanning API) and previously authorized devices, or **Browser Chooser** to
+approve a new peripheral. Without the experimental scanning APIs, **Find
+Devices** automatically uses **Server Scan**, which runs `bleak` in the Python
+backend against the server machine's Bluetooth adapter. **Server Scan** can also
+be clicked explicitly. Connecting still uses the browser chooser because the
+backend scan does not grant page access to GATT; a page cannot silently enumerate
+and connect to every nearby peripheral. When the frontend and backend run on
+different machines, server results reflect the backend host, not the browser
+host.
+
+1. GATT primary services and characteristics are discovered automatically.
+   Battery and Device Information readable characteristics are read once.
+   **Refresh Services** rediscovers them and stops existing subscriptions.
+2. Expand a service and use **Subscribe** on a characteristic with notify or
+   indicate support. **Subscribe All** subscribes every available notification;
+   **Stop Subscriptions** stops all of them.
+3. **Read** requests a readable characteristic once.
+4. Numeric readings build a rolling table with `time` in seconds plus one column
+   per metric. The first metric (heart rate, then temperature, then battery)
+   becomes the Dashboard chart series.
+5. **Clear Readings** resets metrics, log, table, and published output. **CSV ↓**
+   downloads the current table.
+
+The workspace decodes Heart Rate Measurement, Health Thermometer, Environmental
+Sensing temperature/humidity/pressure, Battery Level, Body Sensor Location,
+Temperature Type, System ID, PnP ID, and Device Information strings. Other
+characteristics appear as hex bytes with an ASCII preview.
+
+Values publish live within the page to connected Dashboard cards and are saved
+with the graph at most once per second, so reconnect and subscription state are
+not stored. Graph loading does not scan for or reconnect devices, and removing
+the workspace disconnects the peripheral.
 
 ## Electronic Workshop
 

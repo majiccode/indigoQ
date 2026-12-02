@@ -1349,6 +1349,9 @@ input:focus-visible {
 .workspace-type-float-menu { position: absolute; top: 34px; left: 0; z-index: 61; min-width: 220px; max-height: 300px; overflow-y: auto; padding: 6px; border: 1px solid #818cf866; border-radius: 8px; background: #17172e; box-shadow: 0 15px 40px #0008; display: flex; flex-direction: column; gap: 2px; pointer-events: auto; scrollbar-width: thin; }
 .workspace-type-float-menu::-webkit-scrollbar { width: 8px; }
 .workspace-type-float-menu::-webkit-scrollbar-thumb { background: #46533f; border-radius: 4px; }
+.workspace-type-search { position: sticky; top: 0; z-index: 1; width: 100%; padding: 7px 9px; border: 1px solid #818cf866; border-radius: 5px; background: #111126; color: #eef0ff; font-size: 11px; outline: none; }
+.workspace-type-search:focus { border-color: #a5b4fc; }
+.workspace-type-empty { padding: 8px 10px; color: #959bc0; font-size: 10px; }
 .workspace-type-float-menu button { display: flex; flex-direction: column; text-align: left; gap: 3px; padding: 8px 10px; width: 100%; border-radius: 5px; color: #eef0ff; font-size: 11px; cursor: default; }
 .workspace-type-float-menu button:hover { background: #818cf822; }
 .workspace-type-float-menu strong { color: #fff; font-size: 12px; }
@@ -1639,6 +1642,34 @@ input:focus-visible {
 .ascii-image-canvas { display: block; max-width: 100%; height: auto !important; }
 .ascii-preview { flex: 1 1 280px; min-width: 0; max-height: 600px; overflow: auto; white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .usb-log { max-height: 400px; overflow: auto; padding: 6px; background: #0b1120; border: 1px solid #364232; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ble-nearby { margin: 8px 0; padding: 8px; background: #0f1714; border: 1px solid #364232; border-radius: 6px; }
+.ble-nearby-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; }
+.ble-nearby-header strong { color: #bac9ae; }
+.ble-nearby-header small { color: #6e7a8d; }
+.ble-nearby-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.ble-nearby-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #ffffff0b; font-size: 11px; }
+.ble-nearby-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 180px; }
+.ble-nearby-item strong { color: #bac9ae; }
+.ble-nearby-item small { color: #6e7a8d; overflow-wrap: anywhere; }
+.ble-signal { color: #c8a4ff; font-size: 10px; }
+.ble-device { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 8px 0; font-size: 11px; }
+.ble-device strong { color: #bac9ae; }
+.ble-device small { color: #6e7a8d; overflow-wrap: anywhere; }
+.ble-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 8px 0; }
+.ble-metric { padding: 6px 8px; background: #101810; border: 1px solid #364232; border-radius: 6px; }
+.ble-metric small { display: block; color: #9cad91; font-size: 10px; }
+.ble-metric strong { color: #c8a4ff; font-size: 14px; }
+.ble-services { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.ble-service { padding: 6px 8px; background: #0f1714; border: 1px solid #364232; border-radius: 6px; }
+.ble-service > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; font-size: 11px; }
+.ble-service > summary small { color: #6e7a8d; }
+.ble-characteristic { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #ffffff0b; font-size: 11px; }
+.ble-characteristic > strong { color: #bac9ae; }
+.ble-characteristic code, .ble-service code { color: #9cad91; background: #101810; border-radius: 4px; padding: 1px 4px; }
+.ble-badge { padding: 1px 6px; border: 1px solid #46574a; border-radius: 999px; color: #9cad91; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
+.ble-value { margin-left: auto; color: #c8a4ff; }
+.ble-actions { display: flex; gap: 6px; }
+.ble-log { max-height: 300px; }
 .studio-electronic-workspace pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .video-preview { width: 100%; min-width: 0; margin: 12px 0; }
 .video-preview video { display: block; width: 100%; max-height: 70vh; background: #000; border-radius: 6px; }

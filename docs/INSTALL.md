@@ -150,6 +150,8 @@ replaces the graph.
   between automatic analysis and manual values.
 - **USB Debug:** connect compatible hardware, explore interfaces and alternate
   settings, claim an interface, and read/send endpoint data.
+- **BLE Explorer:** connect a Bluetooth Low Energy peripheral, subscribe to GATT
+  notifications, and stream heart rate, temperature, and battery readings.
 
 See the [workspace reference](https://github.com/majiccode/indigoQ/blob/main/docs/WORKSPACES.md)
 for JSON formats, controls, persistence, and export behavior. Circuit checks are
@@ -158,12 +160,16 @@ connectivity checks; the planning package is not a fabrication-ready PCB export.
 ### Browser support
 
 The circuit, model, scene, and ASCII tools need no extra runtime or Ollama model.
-USB Debug requires WebUSB in a compatible Chrome/Edge browser and a secure
-context, such as the default `http://127.0.0.1:8787` or HTTPS. An ordinary HTTP
-address on another machine may not expose WebUSB.
+USB Debug requires WebUSB and BLE Explorer requires Web Bluetooth, both in a
+compatible Chrome/Edge browser and a secure context, such as the default
+`http://127.0.0.1:8787` or HTTPS. An ordinary HTTP address on another machine may
+not expose these APIs.
 
 Device access requires a browser chooser approval and an available interface.
-On Windows, that interface may need a WinUSB or libusbK driver. **Stop Read**
+BLE Explorer can fall back to a backend scan when Chrome's experimental scan API
+is unavailable; that scan uses the Bluetooth adapter of the machine running the
+backend and may trigger an operating-system Bluetooth permission prompt. On
+Windows, a USB interface may need a WinUSB or libusbK driver. **Stop Read**
 prevents further queued reads; a pending transfer may wait for device data.
 **Disconnect** closes the device. Graph loading does not reconnect USB hardware
 or start reads, spin, or AI generation.

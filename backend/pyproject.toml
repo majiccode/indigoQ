@@ -5,6 +5,7 @@ description = "Graph persistence API for the indigoQ infinite workspace canvas."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "bleak>=0.22.0,<1.0.0",
     "fastapi>=0.116.0,<1.0.0",
     "httpx>=0.28.0,<1.0.0",
     "matplotlib>=3.9.0,<4.0.0",

@@ -2,7 +2,7 @@
 
 import type { TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import Image from "next/image";
-import { connectedControls, useLiveRevision } from "@/lib/studioRuntime";
+import { connectedControls, liveOutput, useLiveRevision } from "@/lib/studioRuntime";
 import { workspaceFiles, workspaceTable, workspaceText } from "@/lib/workspaceData";
 import { MarkdownDocument } from "./DocumentWorkspace";
 import { StudioShell, useStudio } from "./StudioKit";
@@ -17,7 +17,8 @@ export default function DashboardWorkspace(props: TypedWorkspaceProps) {
     <input className="dashboard-title" aria-label="Dashboard title" placeholder="My dashboard" value={app.state.text} onChange={(event) => app.patch({ text: event.target.value })} />
     {!!Object.keys(controls).length && <div className="dashboard-metrics">{Object.entries(controls).map(([name, value]) => <div key={name}><small>{name}</small><strong>{typeof value === "number" ? Number(value.toFixed(3)) : String(value)}</strong></div>)}</div>}
     <div className="dashboard-grid">{app.sources.filter((source) => app.state.settings[`hide:${source.id}`] !== true).map((source) => {
-      const table = workspaceTable(source, props.graph), files = workspaceFiles(source), text = workspaceText(source);
+      const live = liveOutput(source.id);
+      const table = live?.table ?? workspaceTable(source, props.graph), files = workspaceFiles(source), text = live?.text ?? workspaceText(source);
       const numeric = table?.rows.map((row) => [Number(row[0]), Number(row[1])]).filter((row) => row.every(Number.isFinite)) ?? [];
       const minX = Math.min(...numeric.map((row) => row[0])), maxX = Math.max(...numeric.map((row) => row[0])), minY = Math.min(...numeric.map((row) => row[1])), maxY = Math.max(...numeric.map((row) => row[1]));
       return <section className="dashboard-card" key={source.id}><header><a href={`/workspace?id=${encodeURIComponent(source.id)}`}>{source.name}</a><button aria-label={`Hide ${source.name}`} onClick={() => app.setting(`hide:${source.id}`, true)}>×</button></header>
