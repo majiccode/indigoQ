@@ -77,6 +77,8 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
   const { state, update, status } = useToolState(workspace.tool?.kind === "math-lab" ? workspace.tool : DEFAULT, onOperation, !workspace.tool);
   const [hidden, setHidden] = useState<number[]>([]);
   const [hover, setHover] = useState<[number, number] | null>(null);
+  type InspectMark = { label: string; color: string; sx: number; sy: number; wx: number; wy: number; cx: number; cy: number; tx: number; ty: number };
+  const [inspects, setInspects] = useState<InspectMark[]>([]);
   const drag = useRef<{ x: number; y: number; bounds: MathState["bounds"] } | null>(null);
   const sources = connectedWorkspaces(graph, workspace.id, "incoming", "text").filter((source) => source.type !== "math-lab");
   const source = sources.find((item) => item.id === state.sourceId);
@@ -131,20 +133,49 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
           }} /></label>)}</div></div>;
       })}</div>
       {data && <div className="tool-toolbar"><span>Scatter overlay</span>{["X", "Y"].map((axis) => <label key={axis}>{axis} <select aria-label={`Scatter ${axis} column`} value={data.columns[axis === "X" ? xIndex : yIndex] ?? ""} onChange={(event) => update({ ...state, [axis === "X" ? "xColumn" : "yColumn"]: event.target.value })}>{data.columns.map((column, i) => <option key={i}>{column}</option>)}</select></label>)}</div>}
-      <div className="math-chart-toolbar"><button onClick={() => zoom(0.7)} aria-label="Zoom in plot">+</button><button onClick={() => zoom(1.4)} aria-label="Zoom out plot">−</button><button onClick={() => update({ ...state, bounds: DEFAULT.bounds })}>Reset view</button><span>{hover ? `x ${hover[0].toPrecision(5)} · y ${hover[1].toPrecision(5)}` : "Drag to pan · hover to inspect"}</span></div>
-      <svg className="math-chart" viewBox="0 0 800 400" preserveAspectRatio="none" role="img" aria-label="Interactive equation plot" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { x: event.clientX, y: event.clientY, bounds: state.bounds }; }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onPointerLeave={() => setHover(null)} onPointerMove={(event) => {
+      <div className="math-chart-toolbar"><button onClick={() => zoom(0.7)} aria-label="Zoom in plot">+</button><button onClick={() => zoom(1.4)} aria-label="Zoom out plot">−</button><button onClick={() => update({ ...state, bounds: DEFAULT.bounds })}>Reset view</button><span>{inspects.length ? inspects.map((m) => `${m.label} x ${m.wx.toPrecision(4)} y ${m.wy.toPrecision(4)}`).join("   ") : hover ? `x ${hover[0].toPrecision(5)} · y ${hover[1].toPrecision(5)}` : "Drag to pan · hover a curve to inspect"}</span></div>
+      <svg className="math-chart" viewBox="0 0 800 400" preserveAspectRatio="none" role="img" aria-label="Interactive equation plot" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { x: event.clientX, y: event.clientY, bounds: state.bounds }; }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onPointerLeave={() => { setHover(null); setInspects([]); }} onPointerMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
-        setHover([xmin + (event.clientX - rect.left) / rect.width * (xmax - xmin), ymax - (event.clientY - rect.top) / rect.height * (ymax - ymin)]);
+        const sx0 = event.clientX - rect.left, sy0 = event.clientY - rect.top;
+        const cx = sx0 / rect.width * 800, cy = sy0 / rect.height * 400;
+        setHover([xmin + sx0 / rect.width * (xmax - xmin), ymax - sy0 / rect.height * (ymax - ymin)]);
         if (drag.current) {
           const { bounds: [a, b, c, d], x, y } = drag.current;
           const dx = (event.clientX - x) / rect.width * (b - a), dy = (event.clientY - y) / rect.height * (d - c);
           update({ ...state, bounds: [a - dx, b - dx, c + dy, d + dy] });
+        } else {
+          const marks: InspectMark[] = [];
+          const maxDist2 = 60 * 60;
+          plots.forEach((plot, i) => {
+            if (hidden.includes(i)) return;
+            const color = COLORS[i % COLORS.length];
+            const pts = plot.points;
+            let bestD = maxDist2, bsx = cx, bsy = cy, btx = 0, bty = 0;
+            for (let k = 0; k + 1 < pts.length; k++) {
+              const [x1, y1] = pts[k], [x2, y2] = pts[k + 1];
+              const s1x = px(x1), s1y = py(y1), s2x = px(x2), s2y = py(y2);
+              const dx = s2x - s1x, dy = s2y - s1y;
+              const len2 = dx * dx + dy * dy;
+              if (!len2) continue;
+              let t = ((cx - s1x) * dx + (cy - s1y) * dy) / len2;
+              if (t < 0) t = 0; else if (t > 1) t = 1;
+              const nx = s1x + t * dx, ny = s1y + t * dy;
+              const d2 = (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny);
+              if (d2 < bestD) {
+                const len = Math.sqrt(len2);
+                bestD = d2;
+                bsx = nx; bsy = ny; btx = (dx / len) * 35; bty = (dy / len) * 35;
+              }
+            }
+            if (bestD < maxDist2) marks.push({ label: plot.label, color, sx: bsx, sy: bsy, tx: btx, ty: bty, cx, cy, wx: xmin + bsx / 800 * (xmax - xmin), wy: ymax - bsy / 400 * (ymax - ymin) });
+          });
+          setInspects(marks);
         }
       }}>
         <defs><clipPath id={`plot-${workspace.id}`}><rect width="800" height="400" /></clipPath></defs>
         {ticks(xmin, xmax).map((x) => <g key={x}><path d={`M${px(x)} 0V400`} stroke="#344334" /><text x={px(x) + 4} y="390">{Number(x.toPrecision(4))}</text></g>)}
         {ticks(ymin, ymax).map((y) => <g key={y}><path d={`M0 ${py(y)}H800`} stroke="#344334" /><text x="5" y={py(y) - 5}>{Number(y.toPrecision(4))}</text></g>)}
-        <g clipPath={`url(#plot-${workspace.id})`}><path d={`M${px(0)} 0V400M0 ${py(0)}H800`} stroke="#82937b" />{plots.map((plot, i) => !hidden.includes(i) && plot.fill && <path key={`fill-${i}`} d={plot.fill} fill={COLORS[i % COLORS.length]} opacity="0.22" />)}{plots.map((plot, i) => !hidden.includes(i) && <path key={i} d={plot.path} stroke={COLORS[i % COLORS.length]} strokeWidth={plot.fill ? 1.5 : 2.5} fill="none" />)}{scatter.map(([x, y], i) => <circle key={i} cx={px(x)} cy={py(y)} r="3" fill="#ffcb79" />)}</g>
+        <g clipPath={`url(#plot-${workspace.id})`}><path d={`M${px(0)} 0V400M0 ${py(0)}H800`} stroke="#82937b" />{plots.map((plot, i) => !hidden.includes(i) && plot.fill && <path key={`fill-${i}`} d={plot.fill} fill={COLORS[i % COLORS.length]} opacity="0.22" />)}{plots.map((plot, i) => !hidden.includes(i) && <path key={i} d={plot.path} stroke={COLORS[i % COLORS.length]} strokeWidth={plot.fill ? 1.5 : 2.5} fill="none" />)}{scatter.map(([x, y], i) => <circle key={i} cx={px(x)} cy={py(y)} r="3" fill="#ffcb79" />)}        {inspects.map((mark, i) => <g key={i} stroke={mark.color} strokeWidth="1.5"><line x1={mark.cx} y1={mark.cy} x2={mark.cx} y2={mark.sy} strokeDasharray="3 3" /><line x1={mark.cx} y1={mark.sy} x2={mark.sx} y2={mark.sy} strokeDasharray="3 3" /><line x1={mark.sx - mark.tx} y1={mark.sy - mark.ty} x2={mark.sx + mark.tx} y2={mark.sy + mark.ty} /><circle cx={mark.sx} cy={mark.sy} r="3" fill={mark.color} /></g>)}</g>
       </svg>
       <div className="math-legend">{plots.map((plot, i) => <label key={i} style={{ color: COLORS[i % COLORS.length] }}><input type="checkbox" checked={!hidden.includes(i)} onChange={() => setHidden(hidden.includes(i) ? hidden.filter((n) => n !== i) : [...hidden, i])} />{plot.label}</label>)}</div>
     </div><footer className="tool-footer" role="status">{status} · {plots.length} plots · {scatter.length} data points</footer>
