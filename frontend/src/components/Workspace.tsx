@@ -72,7 +72,7 @@ export default function Workspace({ workspace, graph, onGraphChange, onWorkspace
       {workspace.type !== null && (
         <div className="workspace-type-toolbar" onDoubleClick={(event) => { event.stopPropagation(); onExpand?.(); }}>
           {definition && <span className="workspace-io-label">{definition.inputs.join(", ") || "—"} → {definition.outputs.join(", ") || "—"}</span>}
-           {!!definition?.inputs.length && <><span className="workspace-flow-state" role="status">{inputState(graph, inputSnapshot, workspace.id, autoUpdate)}</span><label className="workspace-auto-update" title="Follow incoming data. Ollama Run, recording and playback remain manual."><input type="checkbox" aria-label="Auto-update connected inputs" checked={autoUpdate} onChange={(event) => {
+           {!!definition?.inputs.length && <><span className="workspace-flow-state" role="status">{inputState(graph, inputSnapshot, workspace.id, autoUpdate)}</span><label className="workspace-auto-update" title="Follow incoming data. Ollama runs manually unless Voice follow is enabled; recording and playback require a click."><input type="checkbox" aria-label="Auto-update connected inputs" checked={autoUpdate} onChange={(event) => {
             const enabled = event.target.checked;
             setInputSnapshot(graph);
             void operate({ kind: "autoUpdate", enabled }).catch((reason) => setError((reason as Error).message));

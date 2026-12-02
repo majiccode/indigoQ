@@ -305,6 +305,13 @@ the microphone. Neither microphone access nor recognition starts on graph load.
 Speech delivery is live within the current page, and does not auto-run Ollama.
 Load **Examples → Voice to Ollama** for a ready-wired microphone workspace and
 Ollama assistant. Dictate a question, choose an installed model, then press Run.
+For spoken translation, load **Examples → Live Translator**. Set the input
+language, translation instructions, model, and target-language voice. Click
+**Follow** in Text to Speech, **Enable Voice follow** in Ollama, then **Record**.
+Fresh finalized phrases submit after a 0.9-second pause, the prompt clears after
+each turn, and translated sentences play while the answer streams. Use headphones;
+optional **Ignore recognition during spoken playback** prevents speaker feedback
+but also ignores your voice during playback. Keep all three workspaces on the canvas.
 For a complete voice-to-data pipeline, load **Voice Expense Detective**: dictate
 purchases, extract structured records with Ollama, aggregate them with SQL, and
 explore spending in Chart Studio. Sample results are preloaded so the chart works

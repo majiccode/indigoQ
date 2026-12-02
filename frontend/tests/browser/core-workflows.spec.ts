@@ -8,6 +8,85 @@ async function loadExample(request: APIRequestContext, name: string) {
   expect(response.ok()).toBeTruthy();
 }
 
+test("live translator submits fresh speech turns and speaks streamed sentences before completion", async ({ page, request }) => {
+  await loadExample(request, "live-translator");
+  const saved = await (await request.get("/api/graph")).json();
+  const model = saved.workspaces.find((w: { id: string }) => w.id === "translate-model");
+  await request.put("/api/workspaces/translate-model/tool", { data: { ...model.tool, sourceIds: ["translate-mic"], prompt: "Old conversation must be cleared." } });
+  await page.addInitScript(() => {
+    const browser = window as unknown as {
+      webkitSpeechRecognition: unknown; __recognizer: { onresult: (event: unknown) => void };
+      __spoken: string[]; __prompts: string[]; __complete: number;
+    };
+    browser.__spoken = []; browser.__prompts = []; browser.__complete = 0;
+    class Recognition {
+      onresult = () => {}; onstart = () => {}; onend = () => {};
+      start() { browser.__recognizer = this; this.onstart(); }
+      stop() { this.onend(); } abort() {}
+    }
+    browser.webkitSpeechRecognition = Recognition;
+    Object.defineProperty(window, "SpeechRecognition", { value: Recognition });
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", { value: async () => ({ getTracks: () => [{ stop() {} }] }) });
+    class Audio {
+      resume() { return Promise.resolve(); } close() { return Promise.resolve(); }
+      createAnalyser() { return { fftSize: 2048, frequencyBinCount: 1024, getByteFrequencyData(array: Uint8Array) { array.fill(0); } }; }
+      createMediaStreamSource() { return { connect() {} }; }
+    }
+    Object.defineProperty(window, "AudioContext", { value: Audio });
+    class Utterance { text: string; onend = () => {}; constructor(text: string) { this.text = text; } }
+    const synth = Object.assign(new EventTarget(), {
+      speaking: false,
+      getVoices: () => [{ name: "French", voiceURI: "fr-test", lang: "fr-FR" }],
+      speak(u: Utterance) { browser.__spoken.push(u.text); setTimeout(() => u.onend(), 10); },
+      cancel() {}, pause() {}, resume() {},
+    });
+    Object.defineProperty(window, "speechSynthesis", { value: synth });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: Utterance });
+    const fetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (String(input).endsWith("/api/ollama/models")) return Response.json({ models: [{ name: "translator:test" }] });
+      if (!String(input).endsWith("/api/ollama/generate")) return fetch(input, init);
+      const body = JSON.parse(String(init?.body)); browser.__prompts.push(body.prompt);
+      if (body.think !== false) throw new Error("Translation should disable thinking");
+      const encoder = new TextEncoder();
+      return new Response(new ReadableStream({ start(controller) {
+        controller.enqueue(encoder.encode('{"response":"Bonjour. ","done":false}\n'));
+        setTimeout(() => { controller.enqueue(encoder.encode('{"response":"Comment allez-vous?","done":true}\n')); controller.close(); browser.__complete++; }, 1600);
+      } }));
+    };
+  });
+  await page.goto("/");
+  const translator = page.locator('[data-workspace-id="translate-model"]');
+  const voice = page.locator('[data-workspace-id="translate-voice"]');
+  const microphone = page.locator('[data-workspace-id="translate-mic"]');
+  await voice.getByRole("button", { name: "Follow", exact: true }).click();
+  await translator.getByRole("button", { name: "Enable Voice follow", exact: true }).click();
+  await microphone.getByRole("button", { name: "Record", exact: true }).click();
+  await expect(microphone.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
+  const dictate = (text: string) => page.evaluate((text) => {
+    (window as unknown as { __recognizer: { onresult: (event: unknown) => void } }).__recognizer.onresult({ resultIndex: 0, results: [{ isFinal: true, length: 1, 0: { transcript: text } }] });
+  }, text);
+  await dictate("Good morning.");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toEqual(["Bonjour."]);
+  expect(await page.evaluate(() => (window as unknown as { __complete: number }).__complete)).toBe(0);
+  await expect(translator.getByRole("button", { name: "▶ Run", exact: true })).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toEqual(["Bonjour.", "Comment allez-vous?"]);
+  await expect(translator.getByLabel("Ollama prompt")).toHaveValue("");
+  await dictate("How are you?");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __prompts: string[] }).__prompts)).toEqual(["Good morning.", "How are you?"]);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.length)).toBe(4);
+  await expect(translator.getByLabel("Ollama prompt")).toHaveValue("");
+  await page.waitForTimeout(1400);
+  expect(await page.evaluate(() => (window as unknown as { __prompts: string[] }).__prompts)).toEqual(["Good morning.", "How are you?"]);
+  expect(await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toEqual(["Bonjour.", "Comment allez-vous?", "Bonjour.", "Comment allez-vous?"]);
+  await expect(translator.locator(".tool-error")).toHaveCount(0);
+  await microphone.getByRole("button", { name: "Stop recording", exact: true }).click();
+  await voice.getByRole("button", { name: "Stop", exact: true }).click();
+  await page.reload();
+  await expect(translator.getByRole("button", { name: "Enable Voice follow", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toEqual([]);
+});
+
 test("first load keeps a fresh canvas empty across reloads", async ({ page, request }) => {
   const response = await request.post("/api/graph/import", { data: { workspaces: [], wires: [] } });
   expect(response.ok()).toBeTruthy();

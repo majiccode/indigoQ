@@ -9,6 +9,11 @@ uv run uvicorn app.main:app --reload --port 8787
 
 ## Graph and tool API
 
+Ollama saved state accepts `think` (default false); generation requests optionally
+forward it to the local model server. Generation uses a 10-minute keep-alive and
+unbuffered NDJSON with no-cache headers. Voice-follow sessions and streamed answer
+IDs remain in-page state; completed/partial answers use normal tool persistence.
+
 - `GET /api/health`: health check.
 - `GET/PUT/DELETE /api/graph`: read, replace, or clear the stored graph.
 - `POST /api/graph/import`: validate and replace a complete graph.

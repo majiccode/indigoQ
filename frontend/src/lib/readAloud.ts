@@ -19,6 +19,26 @@ export function appendedText(previous: string, current: string): string {
   return current.startsWith(previous) ? current.slice(previous.length) : "";
 }
 
+export class StreamingSpeech {
+  private text = "";
+  private spoken = 0;
+  baseline(text: string) { this.text = text; this.spoken = text.length; }
+  reset() { this.text = ""; this.spoken = 0; }
+  take(text: string, streaming: boolean): string {
+    if (!text.startsWith(this.text)) this.spoken = 0;
+    this.text = text;
+    const pending = text.slice(this.spoken);
+    let length = pending.length;
+    if (streaming) {
+      const boundaries = [...pending.matchAll(/[.!?。！？](?=\s|$)|\n/g)];
+      length = boundaries.length ? boundaries.at(-1)!.index! + 1 : 0;
+      if (!length && pending.length >= 250) length = Math.max(1, pending.lastIndexOf(" ", 250));
+    }
+    this.spoken += length;
+    return pending.slice(0, length);
+  }
+}
+
 interface Utterance {
   text: string;
   onend: ((event: SpeechSynthesisEvent) => void) | null;

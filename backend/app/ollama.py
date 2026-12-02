@@ -39,7 +39,10 @@ async def generate(body: GenerateRequest, request: Request) -> StreamingResponse
         "stream": True,
         "options": {"temperature": body.temperature},
         "images": body.images,
+        "keep_alive": "10m",
     }
+    if body.think is not None:
+        payload["think"] = body.think
     if body.jsonOutput:
         payload["format"] = "json"
     try:
@@ -70,5 +73,6 @@ async def generate(body: GenerateRequest, request: Request) -> StreamingResponse
             await client.aclose()
 
     return StreamingResponse(
-        stream(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"}
+        stream(), media_type="application/x-ndjson",
+        headers={"X-Accel-Buffering": "no", "Cache-Control": "no-cache, no-transform"},
     )

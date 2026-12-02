@@ -34,6 +34,37 @@ const { cExp, cMul, compileComplexExpression, complex, evaluateLinearAlgebra, fo
 const { speechResults, appendSpeech } = load("speech");
 const { transformInput } = load("transform");
 const { autoUpdateEnabled, incomingSnapshot } = load("autoUpdate");
+const { VoiceTurns } = load("voiceTurns");
+const { StreamingSpeech } = load("readAloud");
+
+test("voice turns follow interim corrections, send only fresh finalized speech, and reset sessions", () => {
+  const turns = new VoiceTurns();
+  turns.baseline("mic", { session: "one", text: "Old transcript." });
+  assert.equal(turns.observe("mic", { session: "one", text: "Old transcript.", interim: "Good" }), "Good");
+  assert.equal(turns.ready, false);
+  assert.equal(turns.observe("mic", { session: "one", text: "Old transcript. Good morning." }), "Good morning.");
+  assert.equal(turns.ready, true);
+  assert.equal(turns.consume(), "Good morning.");
+  assert.equal(turns.ready, false);
+  turns.observe("mic", { session: "one", text: "Old transcript. Good morning. Where is the station?" });
+  assert.equal(turns.consume(), "Where is the station?");
+  turns.observe("mic", { session: "two", text: "New session." });
+  assert.equal(turns.consume(), "New session.");
+});
+
+test("streamed speech buffers tokens, flushes the final tail, and reads identical new answers", () => {
+  const speech = new StreamingSpeech();
+  assert.equal(speech.take("Bon", true), "");
+  assert.equal(speech.take("Bonjour", true), "");
+  assert.equal(speech.take("Bonjour. Comment", true), "Bonjour.");
+  assert.equal(speech.take("Bonjour. Comment allez-vous", true), "");
+  assert.equal(speech.take("Bonjour. Comment allez-vous", false), " Comment allez-vous");
+  assert.equal(speech.take("Bonjour. Comment allez-vous", false), "");
+  speech.reset();
+  assert.equal(speech.take("Bonjour. Comment allez-vous", false), "Bonjour. Comment allez-vous");
+  speech.baseline("Existing answer");
+  assert.equal(speech.take("Existing answer", false), "");
+});
 const { DEFAULT_MAPPING, parseMappings, numericSignals, mapSignal, curveValue } = load("signalLoom");
 const { emptyRecording, parseRecording, appendFrame, frameAt, recordingIndex, MAX_RECORDING_FRAMES } = load("timeMachine");
 

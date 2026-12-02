@@ -1,0 +1,31 @@
+{
+  "format": "indigoq", "version": 1,
+  "graph": {
+    "workspaces": [
+      {
+        "id": "translate-guide", "name": "Start here — Live Translator", "type": "text-editor",
+        "x": 0, "y": 0, "width": 440, "height": 600, "contents": [],
+        "editor": { "name": "README.txt", "sourceWorkspaceId": null, "sourceFileId": null, "text": "LIVE SPOKEN TRANSLATION\n\nEnglish → French by default. Change the recognition language and translator Instructions for another pair.\n\n1. Start Ollama locally. In Translator, select an installed model. A small, fast multilingual model is best for low latency. Thinking is disabled.\n2. In French Voice, choose an installed French voice, then click Follow.\n3. In Translator, click Enable Voice follow.\n4. In English Microphone, click Record and allow microphone access. Speak a short phrase, then pause.\n\nInterim speech follows your words. After 0.9 seconds without new recognition updates, only finalized fresh speech is translated. Each turn replaces the prompt instead of appending the entire transcript. New speech during generation waits for the current answer.\n\nFrench Voice reads complete sentences while the translation streams, then reads any remaining words when it completes. No need to press Run for each phrase.\n\nUse headphones to hear translations while continuing to speak. If using speakers, enable Ignore recognition during spoken playback in the microphone workspace; this also ignores your speech during playback.\n\nStop recording / Mic off stops capture. Disable Voice follow stops automatic submissions; Stop generation also cancels the active request. Stop in French Voice stops speech and Follow. Sessions never auto-start when loading the canvas.\n\nKeep this canvas open while translating. Opening only one workspace fullscreen unmounts the other live workspaces. First model load can take longer; the server keeps it loaded for 10 minutes between requests." }
+      },
+      {
+        "id": "translate-mic", "name": "English Microphone", "type": "speech-to-text",
+        "x": 520, "y": 0, "width": 600, "height": 650, "contents": [],
+        "tool": { "kind": "speech-to-text", "settings": { "language": "en-US" }, "text": "", "output": "" }
+      },
+      {
+        "id": "translate-model", "name": "Translator", "type": "ollama", "autoUpdate": true,
+        "x": 1200, "y": 0, "width": 600, "height": 800, "contents": [],
+        "tool": { "kind": "ollama", "model": "", "prompt": "", "system": "You are a live English-to-French interpreter. Translate each incoming utterance into natural French. Output ONLY the translation, with no preface, explanation, quotes, or Markdown. Do not answer questions: translate them. Preserve meaning, names, and tone. Keep sentences concise and punctuated for spoken playback.", "temperature": 0.2, "jsonOutput": false, "think": false, "output": "", "context": "", "sourceIds": [] }
+      },
+      {
+        "id": "translate-voice", "name": "French Voice", "type": "text-to-speech", "autoUpdate": true,
+        "x": 1880, "y": 0, "width": 540, "height": 600, "contents": [],
+        "tool": { "kind": "text-to-speech", "settings": { "source": "translate-model", "ttsRate": 1, "ttsPitch": 1 }, "text": "", "output": "" }
+      }
+    ],
+    "wires": [
+      { "id": "translate-input", "source": "translate-mic", "sourcePort": { "side": "right", "t": 0.5 }, "target": "translate-model", "targetPort": { "side": "left", "t": 0.4 } },
+      { "id": "translate-output", "source": "translate-model", "sourcePort": { "side": "right", "t": 0.5 }, "target": "translate-voice", "targetPort": { "side": "left", "t": 0.4 } }
+    ]
+  }
+}

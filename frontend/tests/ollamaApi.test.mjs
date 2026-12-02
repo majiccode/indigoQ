@@ -29,3 +29,14 @@ test("Ollama streams report thinking, assemble split answer chunks and reject em
   globalThis.fetch.mock.mockImplementation(async () => response(['{"error":"model unavailable"}\n']));
   await assert.rejects(api.generateText(body, new AbortController().signal, () => {}), /model unavailable/);
 });
+
+test("Ollama completes on its done event even when the server keeps the stream open", async (t) => {
+  let canceled = false;
+  t.mock.method(globalThis, "fetch", async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('{"response":"Bonjour.","done":true}\n')); },
+    cancel() { canceled = true; },
+  })));
+  const result = await api.generateText({ model: "test", prompt: "Hello", system: "Translate", temperature: 0.2, jsonOutput: false, think: false }, new AbortController().signal, () => {});
+  assert.equal(result, "Bonjour.");
+  assert.equal(canceled, true);
+});

@@ -25,6 +25,43 @@ drafts, settings, and files. Tool-specific exports save only the selected design
 or published result. **Load JSON** in the header replaces the canvas; import/drop
 actions inside a workspace affect that tool instead.
 
+## Live spoken translation
+
+Load **Examples → Live Translator** for **Speech to Text → Ollama → Text to
+Speech**, configured for English → French. Keep the canvas open so all three
+live workspaces remain mounted; opening only one fullscreen stops the others.
+
+1. Select the input language in the microphone workspace. In Ollama Instructions,
+   specify the target language and ask for translation only, not answers.
+2. Choose a small, fast multilingual model. **Enable model thinking** defaults
+   off to reduce latency. The proxy requests a 10-minute model keep-alive.
+3. Choose an installed target-language voice in Text to Speech and click **Follow**.
+4. Click **Enable Voice follow** in Ollama, then **Record** in Speech to Text.
+   After 0.9 seconds without recognition updates, fresh finalized speech is sent.
+   Interim corrections appear in the prompt but are never submitted.
+
+Each turn replaces the prompt and clears it when finished; it does not resend
+the accumulated transcript. Connected Speech to Text sources are excluded from
+context during Voice follow, even if checked, so transcript history cannot be
+accidentally translated again. Other selected reference context remains available.
+Speech received during generation waits for that answer to finish. Translated
+sentences play as the answer streams; the remaining tail plays on completion.
+Following recognizes new generation sessions even when two answers are identical.
+Ordinary document Follow still reads appended text without replaying replacements.
+
+Use headphones to keep listening while speaking. With speakers, optionally enable
+**Ignore recognition during spoken playback** in Speech to Text; this also ignores
+your voice during playback. Recognition may use your browser's network speech
+service. Translation speed depends on the local model and machine; this is
+phrase-by-phrase translation rather than zero-delay simultaneous interpretation.
+
+**Disable Voice follow** stops automatic submissions. **Stop generation** also
+cancels the active request and retains partial output. Text to Speech **Stop**
+cancels playback and Follow. These sessions never auto-start when loading a graph.
+Run and Stop generation are separate buttons to avoid accidental cancellation.
+Stalled requests report an error after 3 minutes waiting for first data or 90
+seconds between stream updates. Thinking tokens are status only, never spoken.
+
 ## Signal Loom
 
 Load **Examples → Aurora Instrument** for a gesture-to-light-and-sound canvas,

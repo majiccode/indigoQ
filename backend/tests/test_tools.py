@@ -108,6 +108,8 @@ def test_ollama_models_and_stream(client: TestClient, monkeypatch) -> None:
         assert body["format"] == "json"
         assert body["options"]["temperature"] == 0.3
         assert body["stream"] is True
+        assert body["think"] is False
+        assert body["keep_alive"] == "10m"
         return httpx.Response(
             200,
             text='{"response":"hello","done":false}\n{"response":"!","done":true}\n',
@@ -117,7 +119,10 @@ def test_ollama_models_and_stream(client: TestClient, monkeypatch) -> None:
     assert client.get("/api/ollama/models").json()["models"][0]["name"] == "local:test"
     response = client.post(
         "/api/ollama/generate",
-        json={"model": "local:test", "prompt": "hello", "temperature": 0.3, "jsonOutput": True},
+        json={
+            "model": "local:test", "prompt": "hello", "temperature": 0.3,
+            "jsonOutput": True, "think": False,
+        },
     )
     assert response.status_code == 200
     events = [json.loads(line) for line in response.text.splitlines()]

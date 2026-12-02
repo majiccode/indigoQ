@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { connectedWorkspaces, type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import { workspaceText } from "@/lib/workspaceData";
-import { appendedText, SpeechQueue } from "@/lib/readAloud";
-import { clearLive, publishLive } from "@/lib/studioRuntime";
+import { appendedText, SpeechQueue, StreamingSpeech } from "@/lib/readAloud";
+import { clearLive, liveOutput, publishLive } from "@/lib/studioRuntime";
 import { StudioShell, useStudio } from "./StudioKit";
 
 export default function ReadAloudWorkspace(props: TypedWorkspaceProps) {
@@ -19,9 +19,13 @@ export default function ReadAloudWorkspace(props: TypedWorkspaceProps) {
   const queue = useRef<SpeechQueue<SpeechSynthesisUtterance> | null>(null);
   const settings = useRef(app.state.settings);
   const baseline = useRef({ source: "", text: "" });
+  const streamSpeech = useRef(new StreamingSpeech());
+  const generationSession = useRef("");
   const sources = connectedWorkspaces(props.graph, props.workspace.id, "incoming", "text");
   const source = app.state.settings.source ? sources.find((s) => s.id === app.state.settings.source) : sources[0];
-  const text = source ? workspaceText(source) : "";
+  const live = source && props.workspace.autoUpdate !== false ? liveOutput(source.id) : undefined;
+  const text = source ? live?.text ?? workspaceText(source) : "";
+  const generation = live?.generation;
   const voice = String(app.state.settings.ttsVoice ?? "");
   const rate = Math.max(0.5, Math.min(2, Number(app.state.settings.ttsRate) || 1));
   const pitch = Math.max(0, Math.min(2, Number(app.state.settings.ttsPitch ?? 1)));
@@ -31,8 +35,8 @@ export default function ReadAloudWorkspace(props: TypedWorkspaceProps) {
     return () => clearLive(props.workspace.id);
   }, [props.workspace.id, text]);
   useEffect(() => {
-    if (app.state.output !== text) app.patch({ output: text });
-  }, [app, text]);
+    if (!generation?.streaming && app.state.output !== text) app.patch({ output: text });
+  }, [app, text, generation?.streaming]);
   useEffect(() => {
     if (!("speechSynthesis" in window)) { const timer = setTimeout(() => setAvailable(false), 0); return () => clearTimeout(timer); }
     const synth = window.speechSynthesis;
@@ -54,10 +58,16 @@ export default function ReadAloudWorkspace(props: TypedWorkspaceProps) {
   useEffect(() => {
     const previous = baseline.current;
     baseline.current = { source: source?.id ?? "", text };
-    if (previous.source !== (source?.id ?? "")) { queue.current?.stop(); return; }
+    if (previous.source !== (source?.id ?? "")) { queue.current?.stop(); streamSpeech.current.baseline(text); generationSession.current = generation?.session ?? ""; return; }
+    if (generation) {
+      if (generationSession.current !== generation.session) { generationSession.current = generation.session; streamSpeech.current.reset(); }
+      if (follow) queue.current?.enqueue(streamSpeech.current.take(text, generation.streaming));
+      else streamSpeech.current.baseline(text);
+      return;
+    }
     if (previous.text && !text.startsWith(previous.text)) { queue.current?.stop(); return; }
     if (follow) queue.current?.enqueue(appendedText(previous.text, text));
-  }, [text, source?.id, follow]);
+  }, [text, source?.id, follow, generation]);
   const stop = () => { queue.current?.stop(); setFollow(false); setPaused(false); };
   const supported = available === true;
   return <StudioShell kind="text-to-speech" status={`${app.status} · ${speaking ? paused ? "Paused" : "Speaking" : follow ? "Waiting for new text" : "Ready"}`} error={error || app.error}>
@@ -67,12 +77,12 @@ export default function ReadAloudWorkspace(props: TypedWorkspaceProps) {
     <div className="tool-toolbar"><label>Rate <input aria-label="Speech rate" type="range" min="0.5" max="2" step="0.1" value={rate} onChange={(e) => app.setting("ttsRate", Number(e.target.value))} /><output>{rate}×</output></label><label>Pitch <input aria-label="Speech pitch" type="range" min="0" max="2" step="0.1" value={pitch} onChange={(e) => app.setting("ttsPitch", Number(e.target.value))} /></label></div>
     <div className="tool-toolbar">
       <button disabled={!supported || !text.trim() || speaking} onClick={() => { setError(""); baseline.current = { source: source?.id ?? "", text }; queue.current?.enqueue(text); }}>Speak it all</button>
-      <button disabled={!supported || !source} aria-pressed={follow} onClick={() => { baseline.current = { source: source?.id ?? "", text }; setFollow(!follow); }}>{follow ? "Following…" : "Follow"}</button>
+      <button disabled={!supported || !source} aria-pressed={follow} onClick={() => { baseline.current = { source: source?.id ?? "", text }; streamSpeech.current.baseline(text); generationSession.current = generation?.session ?? ""; setFollow(!follow); }}>{follow ? "Following…" : "Follow"}</button>
       <button disabled={!speaking} onClick={() => { if (paused) queue.current?.resume(); else queue.current?.pause(); setPaused(!paused); }}>{paused ? "Resume" : "Pause"}</button>
       <button disabled={!speaking && !follow} onClick={stop}>Stop</button>
     </div>
     <p className="tool-hint">{source ? text.trim() ? `${text.length.toLocaleString()} characters ready from ${source.name}.` : `Waiting for text from ${source.name}. For a PDF, select it in Document Preview and wait for extraction. Scanned PDFs need OCR.` : "Connect Document Preview, TextEditor, or Ollama → here, then select a text source."}</p>
     {text.trim() && <details><summary>Preview text to read</summary><pre className="studio-output">{text.slice(0, 2000)}{text.length > 2000 ? "…" : ""}</pre></details>}
-    <small className="tool-hint">Speak it all reads the current text in short chunks. Follow reads newly appended text only; replaced documents establish a new baseline. Stop cancels playback and follow mode. Rate/voice changes apply to the next chunk. Voice quality depends on your browser and installed voices; no Ollama model is required.</small>
+    <small className="tool-hint">Speak it all reads current text. Follow reads appended documents and each new Ollama answer, buffering streamed tokens into sentences and reading the final tail on completion. Select a target-language voice for translation. Stop cancels playback and follow mode. Voice/rate changes apply to the next chunk; playback never auto-starts on load.</small>
   </StudioShell>;
 }

@@ -7,6 +7,7 @@ import { downloadText } from "@/lib/workspaceData";
 import { exportGraph } from "@/lib/graphApi";
 
 const EXAMPLES = [
+  { file: "live-translator", name: "Live Translator", description: "Speech → Ollama translation → streamed spoken sentences. Enable Voice follow and TTS Follow, choose languages, then speak and pause." },
   { file: "aurora-instrument", name: "Aurora Instrument", description: "Gesture controls → Time Machine → Signal Loom → a luminous aurora and optional synth. Replay a saved performance or record your own." },
   { file: "thermal-detective", name: "Thermal Detective", description: "Replay a synthetic overheating incident, investigate bookmarked moments, and map temperature into color and a hysteresis alarm. No hardware needed." },
   { file: "python-sandbox", name: "Python Sandbox", description: "Start here: edit a Python notebook, run # %% sections, and see stdout, tables, and matplotlib images. No AI setup needed." },

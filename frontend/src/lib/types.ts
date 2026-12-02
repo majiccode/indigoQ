@@ -83,6 +83,7 @@ export interface OllamaState {
   system: string;
   temperature: number;
   jsonOutput: boolean;
+  think?: boolean;
   output: string;
   context: string;
   sourceIds: string[];

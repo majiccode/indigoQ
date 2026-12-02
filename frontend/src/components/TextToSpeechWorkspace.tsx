@@ -40,7 +40,7 @@ export default function TextToSpeechWorkspace(props: TypedWorkspaceProps) {
   const ttsActive = useRef(false);
   useEffect(() => { saved.current = app; }, [app]);
   const broadcast = (partial = "") => {
-    publishLive(props.workspace.id, { text: appendSpeech(transcript.current, partial), speech: { session: session.current, text: sessionText.current } });
+    publishLive(props.workspace.id, { text: appendSpeech(transcript.current, partial), speech: { session: session.current, text: sessionText.current, interim: partial } });
   };
   const stopRecognition = () => {
     wanted.current = false;
@@ -81,6 +81,7 @@ export default function TextToSpeechWorkspace(props: TypedWorkspaceProps) {
       recognizer.onstart = () => { if (active.current && recognition.current === recognizer) { setRecording(true); setStarting(false); } };
       recognizer.onresult = (event) => {
         if (!active.current || recognition.current !== recognizer) return;
+        if (saved.current.state.settings.ignorePlayback === true && window.speechSynthesis?.speaking) { setInterim(""); broadcast(); return; }
         const result = speechResults(event);
         if (result.final) {
           transcript.current = appendSpeech(transcript.current, result.final);
@@ -219,6 +220,7 @@ export default function TextToSpeechWorkspace(props: TypedWorkspaceProps) {
         <button disabled={starting} onClick={() => void app.run(async () => { if (microphone.current) { stopRecognition(); microphone.current.stream.getTracks().forEach((track) => track.stop()); await microphone.current.context.close(); microphone.current = null; setMonitoring(false); } else await openMicrophone(); })}>{monitoring ? "Mic off" : "Enable mic"}</button>
         <button disabled={recording || starting} onClick={() => { transcript.current = ""; sessionText.current = ""; session.current = crypto.randomUUID(); app.patch({ output: "" }); setInterim(""); broadcast(); }}>Clear</button>
         <button disabled={!app.state.output} onClick={() => downloadText("transcript.txt", app.state.output)}>Text ↓</button>
+        <label><input type="checkbox" checked={app.state.settings.ignorePlayback === true} onChange={(e) => app.setting("ignorePlayback", e.target.checked)} /> Ignore recognition during spoken playback</label>
       </div>
       {voices.length && (
         <div className="speech-tts">

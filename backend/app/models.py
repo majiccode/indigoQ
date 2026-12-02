@@ -152,6 +152,7 @@ class OllamaState(ApiModel):
     system: str = Field(max_length=100_000)
     temperature: float = Field(ge=0, le=2)
     jsonOutput: bool = False
+    think: bool = False
     output: str = Field(default="", max_length=5_000_000)
     context: str = Field(default="", max_length=1_000_000)
     sourceIds: list[str] = Field(default_factory=list, max_length=500)
@@ -163,6 +164,7 @@ class GenerateRequest(ApiModel):
     system: str = Field(default="", max_length=100_000)
     temperature: float = Field(default=0.7, ge=0, le=2)
     jsonOutput: bool = False
+    think: bool | None = None
     images: list[str] = Field(default_factory=list, max_length=10)
 
 
