@@ -25,6 +25,7 @@ StudioKind = Literal[
     "sql",
     "model-bench",
     "knowledge",
+    "ocr",
     "timeline",
     "dashboard",
     "chart-studio",

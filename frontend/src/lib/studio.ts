@@ -6,6 +6,7 @@ export const STUDIO_NAMES: Record<StudioKind, string> = {
   "document-preview": "Document Preview", "ascii-art": "ASCII Art", "ambient-mood": "Ambient Mood", "usb-debug": "USB Debug", "ble-explorer": "BLE Explorer", diff: "Diff / Compare", "image-studio": "Image Studio",
   sql: "SQL Explorer", "model-bench": "Model Bench", knowledge: "Knowledge Library",
   timeline: "Timeline / Sequencer", dashboard: "Dashboard", "chart-studio": "Chart Studio", "speech-to-text": "Speech to Text", "text-to-speech": "Text to Speech", "system-monitor": "System Monitor",   "electronic-workspace": "Electronic Workshop", "model-workspace": "3D Modeler", "world-workspace": "World Builder",
+  "ocr": "OCR / Document Extractor",
   "python-sandbox": "Python Sandbox",
 };
 export const PYTHON_SANDBOX_EXAMPLE = `# %% Imports

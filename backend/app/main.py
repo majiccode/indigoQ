@@ -31,6 +31,7 @@ from .models import (
     Workspace,
     WorkspaceTypeRequest,
 )
+from .ocr import router as ocr_router
 from .ollama import router as ollama_router
 from .python_sandbox import router as python_sandbox_router
 from .store import GraphStore
@@ -69,6 +70,7 @@ def create_app(data_file: Path | None = None) -> FastAPI:
         max_age=600,
     )
     app.include_router(bluetooth_router)
+    app.include_router(ocr_router)
     app.include_router(ollama_router)
     app.include_router(ffmpeg_router)
     app.include_router(studio_router)

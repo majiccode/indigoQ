@@ -30,6 +30,7 @@ import ElectronicWorkspace from "./ElectronicWorkspace";
 import ModelWorkspace from "./ModelWorkspace";
 import WorldWorkspace from "./WorldWorkspace";
 import PythonSandboxWorkspace from "./PythonSandboxWorkspace";
+import OcrWorkspace from "./OcrWorkspace";
 import { STUDIO_NAMES } from "@/lib/studio";
 import { registerWorkspaceType } from "@/lib/workspaceRegistry";
 
@@ -48,6 +49,7 @@ registerWorkspaceType({ type: "electronic-workspace", name: STUDIO_NAMES["electr
 registerWorkspaceType({ type: "http-client", name: STUDIO_NAMES["http-client"], description: "Make HTTP requests and publish responses to the graph.", inputs: [], outputs: ["text", "table"], component: HttpWorkspace });
 registerWorkspaceType({ type: "image-studio", name: STUDIO_NAMES["image-studio"], description: "Crop, resize, adjust, annotate, and publish images.", inputs: ["files"], outputs: ["files", "text"], component: ImageWorkspace });
 registerWorkspaceType({ type: "knowledge", name: STUDIO_NAMES.knowledge, description: "Retrieve relevant document passages with source references.", inputs: ["files", "text"], outputs: ["text"], component: KnowledgeWorkspace });
+registerWorkspaceType({ type: "ocr", name: STUDIO_NAMES["ocr"], description: "Extract text and bounding boxes from images or scanned PDFs using local Tesseract OCR so they can feed Knowledge Library, Ollama, or Data Table.", inputs: ["files"], outputs: ["text", "table"], component: OcrWorkspace });
 registerWorkspaceType({ type: "math-lab", name: "Math Lab", description: "Live equations, parameter knobs, and connected data plots.", inputs: ["text", "table", "controls"], outputs: ["text", "table"], component: MathLabWorkspace, });
 registerWorkspaceType({ type: "model-bench", name: STUDIO_NAMES["model-bench"], description: "Compare local models and temperatures, then rate results.", inputs: ["text", "table"], outputs: ["text", "table"], component: ModelBenchWorkspace });
 registerWorkspaceType({ type: "model-workspace", name: STUDIO_NAMES["model-workspace"], description: "Wireframe 3D modeler with back-face culling. Build meshes, spin, export JSON models. Wire OllamaWorkspace → here for design help.", inputs: ["text", "controls"], outputs: ["text", "files"], component: ModelWorkspace });
