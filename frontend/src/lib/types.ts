@@ -35,6 +35,27 @@ export interface Workspace extends Rect {
   tool?: ToolState | null;
 }
 
+export type CurveFitKind = "none" | "linear" | "quadratic" | "cubic" | "exponential" | "power" | "logarithmic";
+
+export interface MathLinearState {
+  text: string;
+  visible: boolean;
+  selected: string;
+}
+
+export interface MathFieldState {
+  mode: "off" | "real" | "complex";
+  fx: string;
+  fy: string;
+  complex: string;
+  density: number;
+}
+
+export interface MathComplexState {
+  expression: string;
+  z: [number, number];
+}
+
 export interface MathState {
   kind: "math-lab";
   expressions: string;
@@ -43,6 +64,10 @@ export interface MathState {
   bounds: [number, number, number, number];
   xColumn: string;
   yColumn: string;
+  fitKind?: CurveFitKind;
+  linear?: MathLinearState;
+  field?: MathFieldState;
+  complex?: MathComplexState;
 }
 
 export interface TableState {

@@ -28,6 +28,8 @@ const { diffLines } = load("textDiff");
 const { workspaceResizeAt, resizeCursor } = load("geometry");
 const { detectSelectionTokens, parseColour, formatColour, replaceTokenValues } = load("selectionEditors");
 const { chartPoints, chartBounds, selectedChartRows } = load("chart");
+const { fitCurve } = load("curveFit");
+const { cExp, cMul, compileComplexExpression, complex, evaluateLinearAlgebra, formatComplex, matDet, matInverse, matMul, matVec, sampleVectorField, updateLinearAssignment } = load("linearAlgebra");
 const { speechResults, appendSpeech } = load("speech");
 const { transformInput } = load("transform");
 const { autoUpdateEnabled, incomingSnapshot } = load("autoUpdate");
@@ -369,6 +371,118 @@ test("Math Lab publishes sampled tables using connected equations and knob overr
   assert.equal(table.rows.length, 201);
   assert.deepEqual(table.rows[200], ["2", "6"]);
   assert.deepEqual(workspaceTable(math, { ...graph, wires: [] }).rows[200], ["2", "2"]);
+});
+
+test("curve fits recover line, polynomial, exponential, power, and logarithmic models", () => {
+  const line = fitCurve(Array.from({ length: 20 }, (_, index) => [index, 2 * index + 1]), "linear");
+  assert.ok(line);
+  assert.ok(Math.abs(line.predict(5) - 11) < 1e-9);
+  assert.ok(line.r2 > 0.999999);
+  assert.match(line.formula, /y = 1 \+ 2 \* x/);
+  assert.match(line.code, /const y = \(x\) => 1 \+ 2 \* x;/);
+  const quadratic = fitCurve([[-2, 4], [-1, 1], [0, 0], [1, 1], [2, 4]], "quadratic");
+  assert.ok(quadratic);
+  assert.ok(Math.abs(quadratic.predict(3) - 9) < 1e-9);
+  assert.match(quadratic.formula, /x\^2/);
+  const exponential = fitCurve([[0, 2], [1, 2 * Math.E], [2, 2 * Math.E ** 2]], "exponential");
+  assert.ok(exponential);
+  assert.ok(Math.abs(exponential.predict(0.5) - 2 * Math.exp(0.5)) < 1e-6);
+  assert.match(exponential.formula, /exp\(1 \* x\)/);
+  const power = fitCurve([[1, 2], [4, 4], [9, 6]], "power");
+  assert.ok(power);
+  assert.ok(Math.abs(power.predict(16) - 8) < 1e-6);
+  assert.match(power.formula, /x\^0\.5/);
+  const logarithmic = fitCurve([[1, 1], [Math.E, 3], [Math.E ** 2, 5]], "logarithmic");
+  assert.ok(logarithmic);
+  assert.ok(Math.abs(logarithmic.predict(Math.E ** 3) - 7) < 1e-6);
+  assert.match(logarithmic.formula, /log\(x\)/);
+  assert.equal(fitCurve([[1, 1]], "linear"), null);
+  assert.equal(fitCurve([[1, -1], [2, -2]], "exponential"), null);
+});
+
+test("matrix transforms, complex arithmetic, and vector fields share stable primitives", () => {
+  const matrix = [2, 1, 0, 3];
+  assert.deepEqual(matVec(matrix, [4, 5]), [13, 15]);
+  assert.equal(matDet(matrix), 6);
+  const inverse = matInverse(matrix);
+  assert.ok(inverse);
+  assert.deepEqual(matMul(matrix, inverse).map((value) => Math.round(value * 1e9) / 1e9), [1, 0, 0, 1]);
+  const square = compileComplexExpression("z^2 + 1")({ z: complex(1, 1) });
+  assert.ok(Math.abs(square.re - 1) < 1e-9 && Math.abs(square.im - 2) < 1e-9);
+  const euler = compileComplexExpression("exp(i*pi)")({});
+  assert.ok(Math.abs(euler.re + 1) < 1e-9 && Math.abs(euler.im) < 1e-9);
+  assert.equal(formatComplex(complex(3, -4)), "3 - 4i");
+  assert.deepEqual(cMul(complex(1, 2), complex(3, 4)), complex(-5, 10));
+  assert.ok(Math.abs(cExp(complex(0, Math.PI)).re + 1) < 1e-9);
+  const field = sampleVectorField((x, y) => [-y, x], { xmin: -1, xmax: 1, ymin: -1, ymax: 1 }, 4, 4);
+  assert.equal(field.length, 16);
+  assert.ok(field.every((sample) => Number.isFinite(sample.magnitude)));
+  const complexField = compileComplexExpression("z^2");
+  const sampled = sampleVectorField((x, y) => {
+    const value = complexField({ z: complex(x, y) });
+    return [value.re, value.im];
+  }, { xmin: -1, xmax: 1, ymin: -1, ymax: 1 }, 3, 3);
+  assert.equal(sampled.length, 9);
+});
+
+test("linear algebra statements support arbitrary vectors, matrices, and operations", () => {
+  const evaluated = evaluateLinearAlgebra([
+    "A = [[2, 1], [0, 3]]",
+    "M = [1, 2; 3, 4]",
+    "v = [4, 5]",
+    "w = [1, -2]",
+    "v3 = [1, 2, 3]",
+    "wrapped = [[[1, 2], [3, 4]]]",
+    "trailing = [1, 2,]",
+    "spaced = [1 0.5; -0.5 1]",
+    "A * v",
+    "M * [[1, 0], [0, 1]]",
+    "A - A",
+    "dot(v, w)",
+    "cross(v, w)",
+    "cross(v3, [4, 5, 6])",
+    "scale(v, 2)",
+    "det(A)",
+    "inv(A)",
+    "transpose(A)",
+    "norm([3, 4])",
+    "unit([3, 4])",
+    "s = 2",
+    "s * v3",
+  ].join("\n"));
+  assert.deepEqual(evaluated.errors, []);
+  const result = (label) => evaluated.results.find((item) => item.label === label).value;
+  assert.deepEqual(result("A * v"), [13, 15]);
+  assert.deepEqual(result("wrapped ="), [[1, 2], [3, 4]]);
+  assert.deepEqual(result("trailing ="), [1, 2]);
+  assert.deepEqual(result("spaced ="), [[1, 0.5], [-0.5, 1]]);
+  assert.deepEqual(result("M * [[1, 0], [0, 1]]"), [[1, 2], [3, 4]]);
+  assert.deepEqual(result("A - A"), [[0, 0], [0, 0]]);
+  assert.equal(result("dot(v, w)"), -6);
+  assert.equal(result("cross(v, w)"), -13);
+  assert.deepEqual(result("cross(v3, [4, 5, 6])"), [-3, 6, -3]);
+  assert.deepEqual(result("scale(v, 2)"), [8, 10]);
+  assert.equal(result("det(A)"), 6);
+  const inverse = result("inv(A)");
+  assert.ok(Math.abs(inverse[0][0] - 0.5) < 1e-9);
+  assert.ok(Math.abs(inverse[0][1] + 1 / 6) < 1e-9);
+  assert.ok(Math.abs(inverse[1][0]) < 1e-9);
+  assert.ok(Math.abs(inverse[1][1] - 1 / 3) < 1e-9);
+  assert.deepEqual(result("transpose(A)"), [[2, 0], [1, 3]]);
+  assert.equal(result("norm([3, 4])"), 5);
+  assert.deepEqual(result("unit([3, 4])"), [0.6, 0.8]);
+  assert.deepEqual(result("s * v3"), [2, 4, 6]);
+});
+
+test("linear algebra reports bad statements and updates variable assignments", () => {
+  const source = "A = [[1, 2], [3, 4]]\nv = [1, 2]";
+  assert.equal(updateLinearAssignment(source, "v", [5, 6]), "A = [[1, 2], [3, 4]]\nv = [5, 6]");
+  assert.equal(updateLinearAssignment(source, "w", [7, 8]), `${source}\nw = [7, 8]`);
+  const failed = evaluateLinearAlgebra("v = [1, 2]\nw = [3]\nv + w\nmissing + 1\nv $ w");
+  assert.equal(failed.errors.length, 3);
+  assert.match(failed.errors[0], /Vector sizes must match/);
+  assert.match(failed.errors[1], /Unknown variable: missing/);
+  assert.match(failed.errors[2], /Unexpected token/);
 });
 
 test("graph files roundtrip complete examples and accept raw API/store JSON", () => {

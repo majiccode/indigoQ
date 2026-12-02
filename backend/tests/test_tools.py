@@ -19,7 +19,27 @@ def client(tmp_path: Path) -> TestClient:
 @pytest.mark.parametrize(
     ("kind", "state"),
     [
-        ("math-lab", {"expressions": "a=2\ny=a*x", "bounds": [-10, 10, -5, 5]}),
+        (
+            "math-lab",
+            {
+                "expressions": "a=2\ny=a*x",
+                "bounds": [-10, 10, -5, 5],
+                "fitKind": "quadratic",
+                "linear": {
+                    "text": "A = [[1, 0], [0, 1]]\nv = [2, 1]",
+                    "visible": True,
+                    "selected": "v",
+                },
+                "field": {
+                    "mode": "complex",
+                    "fx": "-y",
+                    "fy": "x",
+                    "complex": "z^2",
+                    "density": 16,
+                },
+                "complex": {"expression": "z^2 + 1", "z": [1, 1]},
+            },
+        ),
         ("data-table", {"columns": ["x", "y"], "rows": [["1", "2"]]}),
         ("ollama", {"model": "local", "prompt": "hello", "system": "", "temperature": 0.7}),
         (

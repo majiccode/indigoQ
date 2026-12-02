@@ -79,6 +79,30 @@ class Parameter(ApiModel):
     max: float = Field(allow_inf_nan=False)
 
 
+CurveFitKind = Literal[
+    "none", "linear", "quadratic", "cubic", "exponential", "power", "logarithmic"
+]
+
+
+class MathLinearState(ApiModel):
+    text: str = Field(default="", max_length=100_000)
+    visible: bool = True
+    selected: str = Field(default="", max_length=64)
+
+
+class MathFieldState(ApiModel):
+    mode: Literal["off", "real", "complex"] = "off"
+    fx: str = Field(default="-y", max_length=10_000)
+    fy: str = Field(default="x", max_length=10_000)
+    complex: str = Field(default="z^2", max_length=10_000)
+    density: int = Field(default=16, ge=2, le=100)
+
+
+class MathComplexState(ApiModel):
+    expression: str = Field(default="z^2 + 1", max_length=10_000)
+    z: tuple[float, float] = (1.0, 1.0)
+
+
 class MathState(ApiModel):
     kind: Literal["math-lab"]
     expressions: str = Field(max_length=100_000)
@@ -87,6 +111,10 @@ class MathState(ApiModel):
     bounds: tuple[float, float, float, float]
     xColumn: str = ""
     yColumn: str = ""
+    fitKind: CurveFitKind = "none"
+    linear: MathLinearState | None = None
+    field: MathFieldState | None = None
+    complex: MathComplexState | None = None
 
     @model_validator(mode="after")
     def validate_bounds(self) -> MathState:

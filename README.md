@@ -213,7 +213,15 @@ surface. Their settings and completed outputs are saved with the graph.
   included. The expression language supports `+ - * / ^`, parentheses, `pi`, `e`,
   and common math functions; it does not execute JavaScript. Use explicit `*`
   for multiplication. **Equations from** selects an incoming TextEditor or Ollama
-  output and updates the plot when that source is saved.
+  output and updates the plot when that source is saved. Curve fitting works on a
+  connected table's scatter overlay: choose linear, quadratic, cubic, exponential,
+  power, or logarithmic, then copy the fitted equation or a ready-to-use
+  JavaScript function. The **Vectors & matrices** panel accepts arbitrary vector
+  and matrix definitions with +, -, *, dot, cross, scale, det, inv, transpose,
+  norm, and unit operations. Click a variable to edit its entries in a table, and
+  all 2D vectors and matrices are drawn on the plot.
+  **2D vector field** renders real `Fx`/`Fy` fields or complex `f(z)` fields, with
+  a complex-number calculator for evaluating expressions such as `z^2 + 1`.
 - **Data Table** imports CSV or JSON from a local file, pasted text, or a connected
   workspace. JSON can be an array of objects or an array of rows (first row is the
   header). Edit cells and headers, add/delete rows, add columns, sort/filter,
@@ -239,6 +247,7 @@ Try these connections:
    the plot after the draft is saved.
 3. **FileWorkspace → Data Table → Math Lab:** import a connected CSV/JSON file;
    Math Lab overlays the first connected table as scatter points with X/Y selectors.
+   Pick a fit model to draw the fitted curve and copy its equation or code.
 4. **Math Lab → Data Table:** import **sampled curves** to capture 201 samples across
    the current X range, including current parameter-knob values.
 5. **Data Table → Ollama:** select the table as context and use **summarize**, or
