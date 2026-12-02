@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .bluetooth import router as bluetooth_router
+from .ffmpeg import router as ffmpeg_router
 from .models import (
     AutoUpdateRequest,
     ContentEntry,
@@ -69,6 +70,7 @@ def create_app(data_file: Path | None = None) -> FastAPI:
     )
     app.include_router(bluetooth_router)
     app.include_router(ollama_router)
+    app.include_router(ffmpeg_router)
     app.include_router(studio_router)
     app.include_router(python_sandbox_router)
     app.include_router(system_router)

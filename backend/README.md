@@ -19,7 +19,7 @@ uv run uvicorn app.main:app --reload --port 8787
   Browsers still use Web Bluetooth for GATT connection and subscriptions.
 
 The schema includes `ascii-art`, `ambient-mood`, `usb-debug`, `ble-explorer`,
-`electronic-workspace`, `model-workspace`, `world-workspace`, and
+`electronic-workspace`, `ffmpeg`, `model-workspace`, `world-workspace`, and
 `python-sandbox`. They use the shared studio state: `kind`, `settings`, `text`,
 `output`, optional `table`, and `files`. Circuit/model/scene drafts live in
 `text`; explicit exports publish snapshots in `output` and `files`. Python
@@ -31,6 +31,12 @@ working directory, CPU/time/size limits, and audit-hook blocks for network,
 subprocess, and out-of-workdir writes. It captures stdout, stderr, tables, and
 matplotlib/PIL images per `# %%` section. Packages include numpy, matplotlib,
 and Pillow.
+
+`POST /api/studio/ffmpeg` shells out to the local FFmpeg binary to transcode an
+input media file (base64 data URL). Supported operations are extract-audio,
+convert-audio, convert-video, and trim, with output formats MP3/WAV/AAC/OGG/FLAC
+for audio and MP4/WebM/MKV for video. It returns the result as a base64 data URL.
+Requires the `ffmpeg` binary on the backend host; returns 503 if it is missing.
 
 Image conversion, mood analysis, circuit editing, 3D rendering, and WebUSB run
 in the browser. Web Bluetooth GATT access and BLE subscriptions also run in the

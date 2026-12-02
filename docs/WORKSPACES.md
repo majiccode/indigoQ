@@ -269,6 +269,24 @@ and writes outside the working directory. Packages include numpy, matplotlib,
 and Pillow. This is a local convenience sandbox, not a hardened multi-tenant
 security boundary; run only code you trust.
 
+## Audio / Video Transcoder
+
+The **Audio / Video Transcoder** (`ffmpeg`) wires a local FFmpeg process on the backend.
+Pick a connected audio or video file from an upstream FileWorkspace, or drop a local
+media file into the source selector, then choose an operation:
+
+- **Extract Audio** — drop the video track and save the audio as MP3, WAV, AAC, OGG, or FLAC.
+- **Convert Audio** — re-encode an audio file to another format, with optional sample rate and bitrate.
+- **Convert Video** — re-encode video to MP4, WebM, or MKV (H.264 + AAC or VP9 + Vorbis).
+- **Trim Clip** — cut a segment by start time and duration without re-encoding (`-c copy`).
+
+Press **Transcode** to run FFmpeg through `POST /api/studio/ffmpeg`. The result is an
+output file with a preview player and download link, saved into any connected
+FileWorkspace so it can feed Audio / Signal Lab, Ollama, or a transcription workflow.
+
+Requires the `ffmpeg` binary installed on the backend host; if it is missing the
+backend returns a 503 and the workspace surfaces an error.
+
 ## Related documentation
 
 - [README: workspaces and persistence](../README.md#live-controls-and-saved-outputs)
