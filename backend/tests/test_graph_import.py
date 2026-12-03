@@ -16,7 +16,14 @@ def test_slideshow_python_sphere_regenerates_a_real_figure(tmp_path: Path) -> No
     graph = json.loads((EXAMPLES / "slide-show.json").read_text())["graph"]
     sandbox = next(w for w in graph["workspaces"] if w["id"] == "slides-sandbox")
     client = TestClient(create_app(tmp_path / "graph.json"))
-    response = client.post("/api/studio/python", json={"code": sandbox["tool"]["text"], "timeout": 15, "inputs": {"texts": [], "tables": [], "files": [], "controls": {}}})
+    response = client.post(
+        "/api/studio/python",
+        json={
+            "code": sandbox["tool"]["text"],
+            "timeout": 15,
+            "inputs": {"texts": [], "tables": [], "files": [], "controls": {}},
+        },
+    )
     assert response.status_code == 200, response.text
     result = response.json()
     assert not result["error"], result["stderr"]
