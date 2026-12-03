@@ -12,6 +12,7 @@ StudioKind = Literal[
     "simulation",
     "playground",
     "audio-lab",
+    "beatbox",
     "ffmpeg",
     "http-client",
     "transform",

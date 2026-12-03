@@ -1,0 +1,76 @@
+uid=1_0 RootWebArea "indigoQ — workspace canvas" url="http://localhost:3000/"
+  uid=2_0 ignored
+    uid=2_1 generic
+      uid=2_2 generic
+        uid=2_3 generic
+          uid=2_4 generic
+            uid=2_5 ignored
+      uid=2_6 generic
+        uid=2_7 alert atomic live="assertive" relevant="additions text"
+      uid=2_8 ignored
+        uid=2_9 banner
+          uid=2_10 generic
+            uid=2_11 button "About indigoQ"
+              uid=2_12 ignored
+                uid=2_13 ignored
+                  uid=2_14 "indigo"
+                  uid=2_15 "Q"
+                uid=2_16 ignored
+                  uid=2_17 "WORKSPACE CANVAS"
+            uid=2_18 ignored
+              uid=2_19 "© "
+              uid=2_20 "2026"
+              uid=2_21 " Paul Adams"
+          uid=2_22 generic
+            uid=2_23 navigation "App tools"
+              uid=2_24 button "Graph files" description="Graph files" expandable
+              uid=2_25 button "Help" description="Help" haspopup="dialog"
+        uid=2_26 complementary "Getting started"
+          uid=2_27 ignored
+            uid=2_28 "New to indigoQ? Try one useful connection."
+          uid=2_29 button "Choose a starter"
+            uid=2_30 "Choose a starter"
+          uid=2_31 button "Dismiss getting started"
+            uid=2_32 "×"
+        uid=2_33 ignored
+          uid=2_34 ignored
+        uid=2_35 ignored
+          uid=2_36 ignored
+        uid=2_37 ignored
+          uid=2_38 ignored
+        uid=2_39 ignored
+          uid=2_40 complementary
+            uid=2_41 button "Expand toolbar" description="Expand toolbar"
+              uid=2_42 "+"
+          uid=2_43 generic
+            uid=2_44 application "indigoQ infinite workspace canvas. Left-drag empty space to pan, shift-drag empty space to draw a workspace, drag from a border to connect workspaces."
+            uid=2_45 generic
+            uid=2_46 generic
+              uid=2_47 ignored
+                uid=2_48 button "Zoom out" description="Zoom out"
+                uid=2_49 ignored
+                  uid=2_50 "32"
+                  uid=2_51 "%"
+                uid=2_52 button "Zoom in" description="Zoom in"
+                uid=2_53 ignored
+                uid=2_54 button "Fit"
+                  uid=2_55 "Fit"
+              uid=2_56 generic description="The canvas is synced with the indigoQ API."
+                uid=2_57 ignored
+                  uid=2_58 "Saved"
+                uid=2_59 ignored
+                uid=2_60 ignored
+                  uid=2_61 "0"
+                  uid=2_62 " workspace"
+                  uid=2_63 "s"
+                  uid=2_64 "·"
+                  uid=2_65 "0"
+                  uid=2_66 " wire"
+                  uid=2_67 "s"
+                uid=2_68 button "Clear canvas" description="Clear canvas" disableable disabled
+            uid=1_3 ignored
+              uid=2_69 ignored
+            uid=2_70 ignored
+              uid=1_4 ignored
+            uid=2_71 paragraph
+              uid=2_72 "Left-drag empty canvas to pan, or shift-drag empty canvas to create isolated workspaces. Drag from a workspace border to create a dataflow wire. Drag the workspace header to move it, or a corner to resize it. Double-click the body to open a workspace. Double-click the header to rename it. Drag a corner to resize. Hover a wire to reveal its delete button and click it to remove the wire. Press Delete to remove the selected workspace, and press Escape to cancel."

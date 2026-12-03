@@ -78,7 +78,6 @@ export default function Workspace({ workspace, graph, onGraphChange, onWorkspace
             void operate({ kind: "autoUpdate", enabled }).catch((reason) => setError((reason as Error).message));
            }} />Auto-update</label>{!autoUpdate && <button type="button" title="Update available input; run or import in the tool to replace its results" onClick={() => setInputSnapshot(graph)}>Refresh inputs</button>}</>}
            {hasPublishedOutput(workspace) && <span className="workspace-flow-state" title="Last published result. Live input changes do not necessarily run this tool.">Published output</span>}
-          {onExpand && <button type="button" aria-label="Open workspace fullscreen" title="Open workspace fullscreen" onClick={onExpand}>⛶</button>}
         </div>
       )}
       <div className="workspace-typed-content">

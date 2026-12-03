@@ -28,14 +28,15 @@ IDs remain in-page state; completed/partial answers use normal tool persistence.
   the backend host. Returns name, address, RSSI, and advertised service UUIDs.
   Browsers still use Web Bluetooth for GATT connection and subscriptions.
 
-The schema includes `ascii-art`, `ambient-mood`, `usb-debug`, `ble-explorer`,
-`signal-loom`, `time-machine`,
-`electronic-workspace`, `ffmpeg`, `model-workspace`, `world-workspace`, and
-`python-sandbox`. They use the shared studio state: `kind`, `settings`, `text`,
-`output`, optional `table`, and `files`. Circuit/model/scene drafts live in
-`text`; explicit exports publish snapshots in `output` and `files`. Python
-Sandbox code and section results live in `text` and `settings.results`; captured
-images are stored in `files`.
+The schema includes `ascii-art`, `ambient-mood`, `beatbox`, `usb-debug`,
+`ble-explorer`, `signal-loom`, `time-machine`, `electronic-workspace`, `ffmpeg`,
+`model-workspace`, `world-workspace`, and `python-sandbox`. They use the shared
+studio state: `kind`, `settings`, `text`, `output`, optional `table`, and `files`.
+Circuit/model/scene drafts live in `text`; explicit exports publish snapshots in
+`output` and `files`. Python Sandbox code and section results live in `text` and
+`settings.results`; captured images are stored in `files`. Beatbox keeps its
+track/mixer configuration in `text` and recorded WebM/Opus loops plus the mixed
+WAV export in `files`; all audio capture, looping, and mixing run in the browser.
 
 Signal Loom mapping definitions live in `text` and mapped control values in
 `output`. Time Machine stores its versioned recording and bookmarks in `text`,

@@ -31,7 +31,6 @@ import {
   distanceToRoute,
   normalizeRect,
   pointInHeader,
-  pointInWorkspaceMagnify,
   screenToWorld,
   workspaceResizeAt,
   resizeCursor,
@@ -94,6 +93,40 @@ function nextWorkspaceName(workspaces: Workspace[]): string {
     index += 1;
   }
   return `Workspace ${index}`;
+}
+
+function WorkspaceMagnify({ screen, workspaceName, onExpand, onDelete }: {
+  screen: { x: number; y: number };
+  workspaceName: string;
+  onExpand: () => void;
+  onDelete: () => void;
+}) {
+  // Top-right corner of the workspace, just outside its bounds, in screen space.
+  // Rendered outside the scaled workspace container so the icons are never zoomed.
+  const magnifyLeft = screen.x - 13;
+  const magnifyTop = screen.y - 13;
+  const deleteLeft = screen.x + 13;
+  const deleteTop = screen.y - 13;
+  return (
+    <>
+      <button
+        type="button"
+        className="workspace-magnify"
+        aria-label={`Open ${workspaceName} fullscreen`}
+        title="Open workspace fullscreen"
+        onClick={(event) => { event.stopPropagation(); onExpand(); }}
+        style={{ left: magnifyLeft, top: magnifyTop }}
+      />
+      <button
+        type="button"
+        className="workspace-delete"
+        aria-label={`Delete ${workspaceName}`}
+        title="Delete workspace"
+        onClick={(event) => { event.stopPropagation(); onDelete(); }}
+        style={{ left: deleteLeft, top: deleteTop }}
+      />
+    </>
+  );
 }
 
 function screenPointFromEvent(event: {
@@ -1006,14 +1039,6 @@ export default function CanvasBoard({
         return;
       }
 
-      if (workspace && pointInWorkspaceMagnify(workspace, world, viewport.scale)) {
-        event.preventDefault();
-        selectWorkspace(workspace.id);
-        writeLocalViewport(viewportRef.current);
-        router.push(`/workspace?id=${encodeURIComponent(workspace.id)}`);
-        return;
-      }
-
       if (workspace && pointInHeader(workspace, world)) {
         selectWorkspace(workspace.id);
         canvas.setPointerCapture(event.pointerId);
@@ -1103,7 +1128,7 @@ export default function CanvasBoard({
       };
       canvas.style.cursor = "grabbing";
     },
-    [commitRename, deleteWire, selectWorkspace, focusWorkspaceIdProp, router],
+    [commitRename, deleteWire, selectWorkspace, focusWorkspaceIdProp],
   );
 
   const handlePointerMove = useCallback(
@@ -1242,9 +1267,7 @@ export default function CanvasBoard({
           ? { workspaceId: null, port: null, wireId: hoveredWire.id }
           : EMPTY_HOVER;
 
-      if (workspace && !spaceRef.current && pointInWorkspaceMagnify(workspace, world, viewport.scale)) {
-        canvas.style.cursor = "pointer";
-      } else if (border) {
+      if (border) {
         canvas.style.cursor = "crosshair";
       } else if (hoveredWire) {
         canvas.style.cursor = "pointer";
@@ -1464,6 +1487,13 @@ export default function CanvasBoard({
   const screenPos = selectedWorkspace ? worldToScreen(viewportRef.current, { x: selectedWorkspace.x, y: selectedWorkspace.y }) : null;
   const floatAnchor: { x: number; y: number } | null = screenPos;
 
+  // Fullscreen magnify icon shown just outside the selected workspace (screen-space, not zoom-scaled).
+  // Reads viewportRef during render to position the icon; kept in sync via pan/zoom/drag re-renders.
+  // eslint-disable-next-line react-hooks/refs
+  const magnifyWorkspace = selectedWorkspaceId && viewportRef.current ? graph.workspaces.find((item) => item.id === selectedWorkspaceId) : null;
+  // eslint-disable-next-line react-hooks/refs
+  const magnifyScreen = magnifyWorkspace ? worldToScreen(viewportRef.current, { x: magnifyWorkspace.x + magnifyWorkspace.width + 8, y: magnifyWorkspace.y + 8 }) : null;
+
   return (
     <div className="stage" ref={stageRef} onContextMenu={(event) => event.preventDefault()} onClick={() => { setContextMenu(null); }}>
       <canvas
@@ -1629,6 +1659,28 @@ export default function CanvasBoard({
           </GraphWorkspace>
         ))}
       </div>
+
+      {magnifyScreen && magnifyWorkspace && (
+        <WorkspaceMagnify
+          screen={magnifyScreen}
+          workspaceName={magnifyWorkspace.name}
+          onExpand={() => {
+            writeLocalViewport(viewportRef.current);
+            router.push(`/workspace?id=${encodeURIComponent(magnifyWorkspace.id)}`);
+          }}
+          onDelete={() => {
+            commitGraph({
+              workspaces: graphRef.current.workspaces.filter((item) => item.id !== magnifyWorkspace.id),
+              wires: graphRef.current.wires.filter(
+                (wire) => wire.source !== magnifyWorkspace.id && wire.target !== magnifyWorkspace.id,
+              ),
+            });
+            selectWorkspace(null);
+            writeLocalGraph(graphRef.current);
+            queueViewportSave();
+          }}
+        />
+      )}
 
       {showTypeChooser && selectedWorkspace && (
         <div className="workspace-type-float" style={{ top: floatAnchor!.y - 40, left: floatAnchor!.x + 8 }}>

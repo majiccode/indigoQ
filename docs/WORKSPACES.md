@@ -448,6 +448,38 @@ FileWorkspace so it can feed Audio / Signal Lab, Ollama, or a transcription work
 Requires the `ffmpeg` binary installed on the backend host; if it is missing the
 backend returns a 503 and the workspace surfaces an error.
 
+## Beatbox Loop Station
+
+The **Beatbox Loop Station** (`beatbox`) is an eight-track vocal loop recorder.
+Each track has its own segmented LED equalizer and **Rec**, **Loop**, **Mute**,
+**Solo**, **Mix**, and **Clear** controls.
+
+- **Sync loops** are the default. Set **BPM** and **Loop** length (1, 2, 4, or 8
+  bars). Recording starts after a one-bar count-in and is trimmed or padded to
+  the exact loop length, so every sync track stays in pace. Trailing silence is
+  trimmed from recordings so short takes don't pad out the loop; sync loops are
+  re-padded to the loop length so playback stays at normal speed (no pitch
+  change). Changing BPM or loop length retimes saved sync loops to the new bar.
+  Overdub by pressing **Rec** on another track while the others keep playing.
+  Press **Rec** again during the count-in to cancel, or while recording to stop
+  and keep the loop.
+- **Free loops** record until you press **Rec** again, up to 30 seconds. They loop
+  independently of the shared tempo.
+- **×** clears the recorded loop from its track but keeps the track slot, so you
+  can record again or use the track for connected controls.
+- **Off** stops a track from playing while keeping its row, sample, and settings.
+  Press **On** to play it again. **×** clears the recorded sample from its track but
+  keeps the track slot, so you can record again or use the track for connected
+  controls.
+- Per-track Level (0–500%), Pan, Tone (low-pass), Reverb, and Pitch knobs are always visible below each track, plus a per-track Sync/Free switch. Pitch scales playback rate: below 100% deepens the sample, above 100% raises it. Connected controls override matching parameters: `level1…8`, `pan1…8`, `tone1…8`, `space1…8`, `pitch1…8`, `mute1…8`, `solo1…8`, and `master`.
+- **Off** stops playback on a track; **On** resumes it. **×** clears the recorded sample (the track stays).
+- **Export mix** renders the full mix to a single `Beatbox mix.wav`. Use the **Export length** input (default 20 s) to set the render duration in seconds. The mix saves to the workspace and publishes to connected outgoing FileWorkspaces. Recorded loops are stored as WebM/Opus files in the graph, so they survive reload and JSON export.
+- **Off** stops playback on a track; **On** restarts it. The per-track Loop button is gone — Off/On toggle playback. **×** clears the recorded sample (the track stays).
+- Use **headphones** while overdubbing so the microphone does not capture the
+  other loops. Microphone capture requires Chrome or Edge on localhost or HTTPS.
+  Positive **Advanced → Input trim** values remove latency from the start of
+  sync recordings; negative values add a short lead-in.
+
 ## Related documentation
 
 - [README: workspaces and persistence](../README.md#live-controls-and-saved-outputs)

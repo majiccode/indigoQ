@@ -64,7 +64,6 @@ export default function GraphWorkspace({ workspace, selected, graphRef, viewport
         <div className="graph-workspace-header" aria-hidden="true">
           <span className="graph-workspace-dots" />
           <span className="graph-workspace-title">{workspace.name}</span>
-          <span className="graph-workspace-magnify" />
         </div>
         <div className="graph-workspace-body">
           <div className="workspace-live-surface" inert={!interactive}>{children}</div>

@@ -1,0 +1,157 @@
+uid=3_0 RootWebArea "indigoQ — workspace canvas" url="http://localhost:3000/workspace?id=beatbox-test"
+  uid=3_1 banner
+    uid=3_2 link "Back to canvas" description="Back to canvas" url="http://localhost:3000/"
+    uid=3_3 "Beat Box"
+    uid=3_4 link "Return to canvas" description="Return to canvas" url="http://localhost:3000/"
+  uid=3_5 main
+    uid=3_6 region "Beat Box contents"
+      uid=3_7 "controls"
+      uid=3_8 " → "
+      uid=3_9 "files"
+      uid=3_10 status atomic live="polite" relevant="additions text"
+        uid=3_11 "No connected inputs"
+      uid=3_12 checkbox "Auto-update connected inputs"
+      uid=3_13 "Auto-update"
+      uid=3_14 button "Refresh inputs" description="Update available input; run or import in the tool to replace its results"
+      uid=3_15 "Beatbox Loop Station"
+      uid=3_16 button "▶ Play all"
+      uid=3_17 button "■ Stop" disableable disabled
+      uid=3_18 "BPM"
+      uid=3_19 spinbutton "Beats per minute" value="90" valuemax="180" valuemin="50" valuetext="90"
+      uid=3_20 "Loop"
+      uid=3_21 combobox "Loop length" expandable haspopup="menu" value="2 bars"
+        uid=3_22 option "1 bar"
+        uid=3_23 option "2 bars" selected
+        uid=3_24 option "4 bars"
+        uid=3_25 option "8 bars"
+      uid=3_26 checkbox "Click" checked
+      uid=3_27 "Master"
+      uid=3_28 "100%"
+      uid=3_29 slider "Adjust Master" orientation="horizontal" value="1" valuemax="3" valuemin="0" valuetext="1"
+      uid=3_30 "Tone"
+      uid=3_31 "18.0k"
+      uid=3_32 " Hz"
+      uid=3_33 slider "Adjust Tone" orientation="horizontal" value="1" valuemax="1" valuemin="0" valuetext="1"
+      uid=3_34 "Reverb"
+      uid=3_35 "90%"
+      uid=3_36 slider "Adjust Reverb" orientation="horizontal" value="0.8999999761581421" valuemax="1" valuemin="0" valuetext="0.9"
+      uid=3_37 button "Export mix" disableable disabled
+      uid=3_38 "Track 1"
+      uid=3_39 "Sync"
+      uid=3_40 " · "
+      uid=3_41 "2 bars · 5s"
+      uid=3_42 Canvas "Track 1 equalizer"
+      uid=3_43 button "Record Track 1" description="Record a loop"
+      uid=3_44 button "Loop Track 1" disableable disabled
+      uid=3_45 button "Mute Track 1"
+      uid=3_46 button "Solo Track 1"
+      uid=3_47 button "Mix" expandable
+      uid=3_48 button "Clear Track 1 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_49 button "Turn off Track 1" description="Turn off track (stops playing)"
+      uid=3_50 "Track 2"
+      uid=3_51 "Sync"
+      uid=3_52 " · "
+      uid=3_53 "2 bars · 5s"
+      uid=3_54 Canvas "Track 2 equalizer"
+      uid=3_55 button "Record Track 2" description="Record a loop"
+      uid=3_56 button "Loop Track 2" disableable disabled
+      uid=3_57 button "Mute Track 2"
+      uid=3_58 button "Solo Track 2"
+      uid=3_59 button "Mix" expandable
+      uid=3_60 button "Clear Track 2 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_61 button "Turn off Track 2" description="Turn off track (stops playing)"
+      uid=3_62 "Track 3"
+      uid=3_63 "Sync"
+      uid=3_64 " · "
+      uid=3_65 "2 bars · 5s"
+      uid=3_66 Canvas "Track 3 equalizer"
+      uid=3_67 button "Record Track 3" description="Record a loop"
+      uid=3_68 button "Loop Track 3" disableable disabled
+      uid=3_69 button "Mute Track 3"
+      uid=3_70 button "Solo Track 3"
+      uid=3_71 button "Mix" expandable
+      uid=3_72 button "Clear Track 3 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_73 button "Turn off Track 3" description="Turn off track (stops playing)"
+      uid=3_74 "Track 4"
+      uid=3_75 "Sync"
+      uid=3_76 " · "
+      uid=3_77 "2 bars · 5s"
+      uid=3_78 Canvas "Track 4 equalizer"
+      uid=3_79 button "Record Track 4" description="Record a loop"
+      uid=3_80 button "Loop Track 4" disableable disabled
+      uid=3_81 button "Mute Track 4"
+      uid=3_82 button "Solo Track 4"
+      uid=3_83 button "Mix" expandable
+      uid=3_84 button "Clear Track 4 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_85 button "Turn off Track 4" description="Turn off track (stops playing)"
+      uid=3_86 "Track 5"
+      uid=3_87 "Sync"
+      uid=3_88 " · "
+      uid=3_89 "2 bars · 5s"
+      uid=3_90 Canvas "Track 5 equalizer"
+      uid=3_91 button "Record Track 5" description="Record a loop"
+      uid=3_92 button "Loop Track 5" disableable disabled
+      uid=3_93 button "Mute Track 5"
+      uid=3_94 button "Solo Track 5"
+      uid=3_95 button "Mix" expandable
+      uid=3_96 button "Clear Track 5 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_97 button "Turn off Track 5" description="Turn off track (stops playing)"
+      uid=3_98 "Track 6"
+      uid=3_99 "Sync"
+      uid=3_100 " · "
+      uid=3_101 "2 bars · 5s"
+      uid=3_102 Canvas "Track 6 equalizer"
+      uid=3_103 button "Record Track 6" description="Record a loop"
+      uid=3_104 button "Loop Track 6" disableable disabled
+      uid=3_105 button "Mute Track 6"
+      uid=3_106 button "Solo Track 6"
+      uid=3_107 button "Mix" expandable
+      uid=3_108 button "Clear Track 6 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_109 button "Turn off Track 6" description="Turn off track (stops playing)"
+      uid=3_110 "Track 7"
+      uid=3_111 "Sync"
+      uid=3_112 " · "
+      uid=3_113 "2 bars · 5s"
+      uid=3_114 Canvas "Track 7 equalizer"
+      uid=3_115 button "Record Track 7" description="Record a loop"
+      uid=3_116 button "Loop Track 7" disableable disabled
+      uid=3_117 button "Mute Track 7"
+      uid=3_118 button "Solo Track 7"
+      uid=3_119 button "Mix" expandable
+      uid=3_120 button "Clear Track 7 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_121 button "Turn off Track 7" description="Turn off track (stops playing)"
+      uid=3_122 "Track 8"
+      uid=3_123 "Sync"
+      uid=3_124 " · "
+      uid=3_125 "2 bars · 5s"
+      uid=3_126 Canvas "Track 8 equalizer"
+      uid=3_127 button "Record Track 8" description="Record a loop"
+      uid=3_128 button "Loop Track 8" disableable disabled
+      uid=3_129 button "Mute Track 8"
+      uid=3_130 button "Solo Track 8"
+      uid=3_131 button "Mix" expandable
+      uid=3_132 button "Clear Track 8 sample" description="Clear recorded sample (the track stays)" disableable disabled
+      uid=3_133 button "Turn off Track 8" description="Turn off track (stops playing)"
+      uid=3_134 DisclosureTriangle "Advanced" expandable
+      uid=3_135 "Click "
+      uid=3_136 "Rec"
+      uid=3_137 " to capture a loop. Sync loops use the BPM and bar length above and stay aligned; Free loops use whatever length you record (up to "
+      uid=3_138 "30"
+      uid=3_139 "s). Mix knobs are per track; connected controls named "
+      uid=3_140 "level1…8"
+      uid=3_141 ", "
+      uid=3_142 "pan1…8"
+      uid=3_143 ", "
+      uid=3_144 "tone1…8"
+      uid=3_145 ", "
+      uid=3_146 "space1…8"
+      uid=3_147 ", "
+      uid=3_148 "mute1…8"
+      uid=3_149 ", "
+      uid=3_150 "solo1…8"
+      uid=3_151 ", and "
+      uid=3_152 "master"
+      uid=3_153 " override them. Microphone access requires Chrome/Edge on localhost or HTTPS."
+      uid=3_154 status atomic live="polite" relevant="additions text"
+        uid=3_155 "Ready"
+  uid=3_156 alert atomic live="assertive" relevant="additions text"

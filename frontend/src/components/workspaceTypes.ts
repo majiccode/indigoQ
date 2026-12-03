@@ -8,6 +8,7 @@ import SimulationWorkspace from "./SimulationWorkspace";
 import TimelineWorkspace from "./TimelineWorkspace";
 import PlaygroundWorkspace from "./PlaygroundWorkspace";
 import AudioWorkspace from "./AudioWorkspace";
+import BeatBoxWorkspace from "./BeatBoxWorkspace";
 import HttpWorkspace from "./HttpWorkspace";
 import TransformWorkspace from "./TransformWorkspace";
 import SqlWorkspace from "./SqlWorkspace";
@@ -43,6 +44,7 @@ registerWorkspaceType({ type: "time-machine", name: STUDIO_NAMES["time-machine"]
 registerWorkspaceType({ type: "state-store", name: STUDIO_NAMES["state-store"], description: "Build a state machine with value conditions, sustained holds, timers, manual transitions, and replay-aware history.", inputs: ["text", "table", "controls"], outputs: ["text", "table", "controls"], component: StateStoreWorkspace });
 registerWorkspaceType({ type: "ascii-art", name: "ASCII Art", description: "Render connected images or tables as ASCII/braille art and publish as text.", inputs: ["files", "table"], outputs: ["text", "files"], component: ASCIIArtWorkspace });
 registerWorkspaceType({ type: "audio-lab", name: STUDIO_NAMES["audio-lab"], description: "Synthesis, filters, oscilloscope, spectrum, and recording.", inputs: ["files", "text", "controls"], outputs: ["files"], component: AudioWorkspace });
+registerWorkspaceType({ type: "beatbox", name: STUDIO_NAMES.beatbox, description: "Record up to eight looping vocal beats, overdub in sync or free time, mix each track with knobs, and export a mixed loop.", inputs: ["controls"], outputs: ["files"], component: BeatBoxWorkspace });
 registerWorkspaceType({ type: "ffmpeg", name: STUDIO_NAMES["ffmpeg"], description: "Extract audio from video, convert formats, trim clips, and transcribe speech to text.", inputs: ["files"], outputs: ["files", "text"], component: FfmpegWorkspace });
 registerWorkspaceType({ type: "chart-studio", name: STUDIO_NAMES["chart-studio"], description: "Explore tables with charts, brush rows, and export images.", inputs: ["table"], outputs: ["table", "text", "files"], component: ChartWorkspace });
 registerWorkspaceType({ type: "controls", name: STUDIO_NAMES.controls, description: "Named sliders, toggles, colors, choices, and triggers.", inputs: ["controls"], outputs: ["controls", "text"], component: ControlsWorkspace });
