@@ -12,6 +12,7 @@ import { fileBase64, stripFence, workspaceFiles, workspaceTable, workspaceText }
 import { PYTHON_SANDBOX_EXAMPLE } from "@/lib/studio";
 import { StudioShell, useStudio } from "./StudioKit";
 import { useAutoProcess } from "./useAutoProcess";
+import SelectionTextarea from "./SelectionTextarea";
 
 interface SandboxTable {
   columns: string[];
@@ -191,7 +192,7 @@ export default function PythonSandboxWorkspace(props: TypedWorkspaceProps) {
     </label>
     {sourceId && !source && <p className="tool-warning">The selected code source is disconnected. Showing this workspace&apos;s code instead.</p>}
     {!source && <>
-      <textarea
+      <SelectionTextarea
         className="studio-code python-code"
         aria-label="Python code"
         spellCheck={false}

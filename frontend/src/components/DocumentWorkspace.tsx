@@ -14,8 +14,8 @@ import PdfDocument from "./PdfDocument";
 import VideoPreview from "./VideoPreview";
 import { isVideo } from "@/lib/media";
 
-export function MarkdownDocument({ text }: { text: string }) {
-  return <article className="markdown-document"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{text}</ReactMarkdown></article>;
+export function MarkdownDocument({ text, components }: { text: string; components?: Record<string, unknown> }) {
+  return <article className="markdown-document"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={components}>{text}</ReactMarkdown></article>;
 }
 export default function DocumentWorkspace(props: TypedWorkspaceProps) {
   const app = useStudio(props, "document-preview");

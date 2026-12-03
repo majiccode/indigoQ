@@ -12,6 +12,20 @@ from app.models import Graph
 EXAMPLES = Path(__file__).resolve().parents[2] / "frontend" / "public" / "examples"
 
 
+def test_slideshow_python_sphere_regenerates_a_real_figure(tmp_path: Path) -> None:
+    graph = json.loads((EXAMPLES / "slide-show.json").read_text())["graph"]
+    sandbox = next(w for w in graph["workspaces"] if w["id"] == "slides-sandbox")
+    client = TestClient(create_app(tmp_path / "graph.json"))
+    response = client.post("/api/studio/python", json={"code": sandbox["tool"]["text"], "timeout": 15, "inputs": {"texts": [], "tables": [], "files": [], "controls": {}}})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert not result["error"], result["stderr"]
+    figures = [image for section in result["sections"] for image in section["images"]]
+    assert figures
+    image = Image.open(io.BytesIO(base64.b64decode(figures[0]["dataUrl"].split(",", 1)[1])))
+    assert image.width >= 600 and image.height >= 600
+
+
 def test_signal_loom_and_time_machine_roundtrip(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path / "graph.json"))
     frame = {

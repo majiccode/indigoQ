@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
-import { EditorView, Decoration, WidgetType, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, type DecorationSet } from "@codemirror/view";
+import { useRouter } from "next/navigation";
+import { autocompletion, completionKeymap, type CompletionContext } from "@codemirror/autocomplete";
+import { Compartment, EditorState, Prec, StateEffect, StateField } from "@codemirror/state";
+import { EditorView, Decoration, WidgetType, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, MatchDecorator, ViewPlugin, type DecorationSet } from "@codemirror/view";
 import { createRoot, type Root } from "react-dom/client";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting, bracketMatching, codeFolding, foldGutter, foldKeymap, foldService } from "@codemirror/language";
@@ -13,27 +15,35 @@ import { PYTHON_SANDBOX_EXAMPLE } from "@/lib/studio";
 import { connectedWorkspaces, type TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import type { EditorDocument, Workspace } from "@/lib/types";
 import { fileText, workspaceFiles, workspaceText } from "@/lib/workspaceData";
-import { registerWorkspaceFlush } from "@/lib/workspaceFlush";
+import { flushWorkspaces, registerWorkspaceFlush } from "@/lib/workspaceFlush";
+import { enqueueWorkspaceOperation, fetchGraph, workspaceOperation } from "@/lib/graphApi";
 import { detectSelectionTokens, type SelectionToken } from "@/lib/selectionEditors";
 import SelectionEditors from "./SelectionEditors";
 import { useSpeechInput } from "./useSpeechInput";
 import { appendSpeech } from "@/lib/speech";
+import { SLIDE_STARTER, slideBinding, type SourceView } from "@/lib/slideshow";
 
 const EXAMPLE = `// A living document. Select a value to shape it.\n\nconst signal = {\n  frequency: 220,\n  amplitude: 0.65,\n  phase: 0.25,\n};\n\n// Tune the curve with the controls below.\nconst envelope = {\n  attack: 0.12,\n  decay: 0.45,\n  sustain: 0.7,\n  release: 1.2,\n};\n\nconst points = [0.2, 0.85, 0.4, 0.65, 0.3];\n\n// Select these values for colour wheels, toggles, dials and XY pads.\nconst accent = "#c8a4ff";\nconst overlay = "rgba(200, 164, 255, 0.8)";\nconst tint = "hsv(264, 36%, 100%)";\nconst enabled = true;\nconst spacing = "24px";\nconst rotation = "45deg";\nconst position = { x: 10, y: 20 };\nconst anchor = [0.2, 0.8];\n\n// Wire a FileWorkspace → here to open a file.\n// Wire here → a FileWorkspace to save your document.\n`;
 
-type LanguageMode = "auto" | "javascript" | "python";
-type ActiveLanguage = "javascript" | "python";
+type LanguageMode = "auto" | "javascript" | "python" | "markdown" | "slide" | "text";
+type ActiveLanguage = Exclude<LanguageMode, "auto">;
 
 function detectLanguage(text: string, name: string): ActiveLanguage {
+  if (/\.slides?(?:\.md)?$/i.test(name) || /\{\{source:[\w.-]+\}\}/.test(text)) return "slide";
   if (/\.pyw?$/i.test(name)) return "python";
   if (/\.(m?js|cjs|jsx|ts|tsx|json)$/i.test(name)) return "javascript";
+  if (/\.md$/i.test(name)) return "markdown";
   const pythonSignals = (text.match(/(^|\n)\s*(def |class |from [\w.]+ import |import [\w.]+|#\s*%%)/g) ?? []).length;
   const javascriptSignals = (text.match(/(^|\n)\s*(const |let |var |function |export |import .* from )/g) ?? []).length;
-  return pythonSignals > javascriptSignals ? "python" : "javascript";
+  const markdownSignals = (text.match(/(^|\n)\s*(#{1,6}\s|>\s|\*\*|__|\[.*\]\(|^\s*[-*+]\s)/g) ?? []).length;
+  if (markdownSignals > 0 && markdownSignals >= Math.max(pythonSignals, javascriptSignals)) return "markdown";
+  return pythonSignals > javascriptSignals ? "python" : javascriptSignals ? "javascript" : "text";
 }
 
 function languageExtension(language: ActiveLanguage) {
-  return language === "python" ? python() : javascript();
+  if (language === "python") return python();
+  if (["markdown", "slide", "text"].includes(language)) return [];
+  return javascript();
 }
 
 const sectionFold = foldService.of((state, lineStart) => {
@@ -47,6 +57,13 @@ const sectionFold = foldService.of((state, lineStart) => {
   }
   return end > line.to ? { from: line.to, to: end } : null;
 });
+
+const sourceTagMatcher = new MatchDecorator({ regexp: /\{\{source:[\w.-]+\}\}/g, decoration: Decoration.mark({ class: "cm-slide-source" }) });
+const sourceTagHighlights = ViewPlugin.fromClass(class {
+  decorations: DecorationSet;
+  constructor(view: EditorView) { this.decorations = sourceTagMatcher.createDeco(view); }
+  update(update: import("@codemirror/view").ViewUpdate) { this.decorations = sourceTagMatcher.updateDeco(update, this.decorations); }
+}, { decorations: (plugin) => plugin.decorations });
 
 const highlight = HighlightStyle.define([
   { tag: tags.comment, color: "#788575", fontStyle: "italic" },
@@ -146,6 +163,7 @@ const inlineInstrumentField = StateField.define<DecorationSet>({
 type Picker = "open" | "save" | null;
 
 export default function TextEditorWorkspace({ workspace, graph, onOperation }: TypedWorkspaceProps) {
+  const router = useRouter();
   const initial = workspace.editor ?? { text: "", name: "untitled.txt", sourceWorkspaceId: null, sourceFileId: null };
   const [document, setDocument] = useState<EditorDocument>(initial);
   const [line, setLine] = useState(1);
@@ -159,6 +177,7 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
   const [language, setLanguage] = useState<LanguageMode>("auto");
   const [activeLanguage, setActiveLanguage] = useState<ActiveLanguage>(() => detectLanguage(initial.text, initial.name));
   const languageCompartment = useRef(new Compartment());
+  const slideCompartment = useRef(new Compartment());
   const languageRef = useRef<LanguageMode>("auto");
   const activeLanguageRef = useRef<ActiveLanguage>(activeLanguage);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -170,6 +189,95 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
   const incoming = connectedWorkspaces(graph, workspace.id, "incoming", "files").map((item) => ({ ...item, contents: workspaceFiles(item) }));
   const outgoing = connectedWorkspaces(graph, workspace.id, "outgoing", "files").filter((item) => item.type === "content-source");
   const textInputs = connectedWorkspaces(graph, workspace.id, "incoming", "text");
+  const graphRef = useRef(graph);
+  useEffect(() => { graphRef.current = graph; }, [graph]);
+
+  const restoreEditor = () => {
+    const saved = sessionStorage.getItem(`indigoq:slide-editor:${workspace.id}`);
+    const view = viewRef.current;
+    if (!saved || !view) return;
+    sessionStorage.removeItem(`indigoq:slide-editor:${workspace.id}`);
+    try {
+      const state = JSON.parse(saved);
+      languageRef.current = state.language;
+      activeLanguageRef.current = state.activeLanguage;
+      setLanguage(state.language);
+      setActiveLanguage(state.activeLanguage);
+      view.dispatch({ selection: { anchor: Math.min(state.anchor, view.state.doc.length), head: Math.min(state.head, view.state.doc.length) }, effects: [languageCompartment.current.reconfigure(languageExtension(state.activeLanguage)), slideCompartment.current.reconfigure(state.activeLanguage === "slide" ? slideExtensions() : [])] });
+      view.focus();
+      view.requestMeasure({ read: () => null, write: () => { view.scrollDOM.scrollTop = state.scrollTop; view.scrollDOM.scrollLeft = state.scrollLeft; } });
+    } catch { setStatus("Unable to restore editor position"); }
+  };
+
+  const slideCompletions = (context: CompletionContext) => {
+    if (activeLanguageRef.current !== "slide") return null;
+    const match = context.matchBefore(/\{\{(?:source:)?[\w. -]*/);
+    if (!match) return null;
+    const currentGraph = graphRef.current;
+    const target = currentGraph.workspaces.find((item) => item.type === "slide-show" && currentGraph.wires.some((wire) => wire.source === workspace.id && wire.target === item.id));
+    if (!target) return { from: match.from, options: [{ label: "Connect TextEditor → Slide Show first", apply: "{{source:visual}}", detail: "Unbound source tag" }] };
+    const sourceIds = new Set(currentGraph.wires.filter((wire) => wire.target === target.id).map((wire) => wire.source));
+    const options: { label: string; detail: string; apply: (view: EditorView, completion: unknown, from: number, to: number) => void }[] = [];
+    for (const source of currentGraph.workspaces.filter((item) => sourceIds.has(item.id) && item.id !== workspace.id)) {
+      const views: { view: SourceView; label: string; fileId?: string }[] = [];
+      if (source.tool && (source.tool.kind === "data-table" || source.tool.kind === "math-lab" || ("table" in source.tool && source.tool.table))) views.push({ view: "table", label: "Table" }, { view: "bar", label: "Bar chart" }, { view: "line", label: "Line plot" });
+      if (workspaceText(source)) views.push({ view: "text", label: "Text / Markdown" });
+      for (const file of workspaceFiles(source).filter((f) => f.mimeType.startsWith("image/"))) views.push({ view: "image", label: file.name, fileId: file.name });
+      for (const choice of views) {
+        const name = `${source.id}-${choice.view}${choice.fileId ? `-${choice.fileId.replace(/[^\w.-]/g, "-")}` : ""}`;
+        options.push({ label: `${source.name} · ${choice.label}`, detail: `{{source:${name}}}`, apply: (view, _completion, from, to) => {
+          const end = view.state.doc.sliceString(to, to + 2) === "}}" ? to + 2 : to;
+          const insert = `{{source:${name}}}`;
+          view.dispatch({ changes: { from, to: end, insert }, selection: { anchor: from + insert.length }, userEvent: "input.complete" });
+          const binding = { workspaceId: source.id, view: choice.view, fileId: choice.fileId };
+          void enqueueWorkspaceOperation(async () => {
+            const latest = await fetchGraph();
+            const tool = latest.workspaces.find((w) => w.id === target.id)?.tool;
+            if (tool?.kind !== "slide-show") throw new Error("Slide Show is no longer available");
+            await workspaceOperation(target.id, { kind: "tool", state: { ...tool, settings: { ...tool.settings, [`binding:${name}`]: JSON.stringify(binding) } } });
+            window.dispatchEvent(new CustomEvent("indigoq:bind-slide-source", { detail: { targetId: target.id, tag: name, binding } }));
+          }).catch((error) => setStatus(error instanceof Error ? error.message : "Unable to save source binding"));
+        } });
+      }
+    }
+    for (const block of documentRef.current.text.matchAll(/\{\{source:([\w.-]+)\}\}/g)) {
+      if (options.some((option) => option.detail === block[0])) continue;
+      const binding = target.tool?.kind === "slide-show" ? slideBinding(target.tool.settings, block[1]) : null;
+      if (options.some((option) => option.label === block[1])) continue;
+      options.push({ label: block[1], detail: binding ? `Existing ${binding.view} source` : "Existing source tag", apply: (view, _completion, from, to) => {
+        const insert = block[0];
+        const end = view.state.doc.sliceString(to, to + 2) === "}}" ? to + 2 : to;
+        view.dispatch({ changes: { from, to: end, insert }, selection: { anchor: from + insert.length }, userEvent: "input.complete" });
+      } });
+    }
+    return { from: match.from, filter: false, options: options.filter((option) => option.label.toLowerCase().includes(match.text.replace(/^\{\{(?:source:)?/, "").toLowerCase())) };
+  };
+
+  const slideExtensions = () => [sourceTagHighlights, autocompletion({ override: [slideCompletions], defaultKeymap: false, activateOnTypingDelay: 50 }), Prec.highest(keymap.of(completionKeymap))];
+
+  useEffect(() => {
+    const host = hostRef.current;
+    const handler = async (event: Event) => {
+      const { tag } = (event as CustomEvent<{ tag: string }>).detail;
+      const target = graph.workspaces.find((item) => item.type === "slide-show" && graph.wires.some((wire) => wire.source === workspace.id && wire.target === item.id));
+      if (target) {
+        const view = viewRef.current;
+        if (!view || activeLanguageRef.current !== "slide") return;
+        sessionStorage.setItem(`indigoq:slide-editor:${workspace.id}`, JSON.stringify({ anchor: view.state.selection.main.anchor, head: view.state.selection.main.head, scrollTop: view.scrollDOM.scrollTop, scrollLeft: view.scrollDOM.scrollLeft, language: languageRef.current, activeLanguage: activeLanguageRef.current }));
+        try {
+          await flushWorkspaces();
+          if (window.location.pathname.startsWith("/workspace")) router.push(`/workspace/?id=${encodeURIComponent(target.id)}&configureSource=${encodeURIComponent(tag)}&returnEditor=${encodeURIComponent(workspace.id)}`);
+          else window.dispatchEvent(new CustomEvent("indigoq:slide-source", { detail: { targetId: target.id, tag, returnEditor: workspace.id } }));
+        } catch { setStatus("Unable to save draft before opening source"); }
+      }
+    };
+    host?.addEventListener("indigoq:edit-slide-source", handler);
+    const restore = (event: Event) => { if ((event as CustomEvent).detail.editorId === workspace.id) restoreEditor(); };
+    window.addEventListener("indigoq:return-slide-editor", restore);
+    return () => { host?.removeEventListener("indigoq:edit-slide-source", handler); window.removeEventListener("indigoq:return-slide-editor", restore); };
+    // The handlers read the current editor through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graph, workspace.id, router]);
 
   useEffect(() => { operationRef.current = onOperation; }, [onOperation]);
   useEffect(() => registerWorkspaceFlush(async () => {
@@ -192,7 +300,7 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
         lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), drawSelection(), history(), bracketMatching(), codeFolding(), foldGutter(), sectionFold,
         languageCompartment.current.of(languageExtension(initialLanguage)),
         syntaxHighlighting(highlight), theme, keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
-        EditorView.lineWrapping, pointerSelectingField, inlineInstrumentField,
+        EditorView.lineWrapping, pointerSelectingField, inlineInstrumentField, slideCompartment.current.of(initialLanguage === "slide" ? slideExtensions() : []),
         EditorView.contentAttributes.of({ "aria-label": "Text editor" }),
         EditorView.updateListener.of((update) => {
           if (update.selectionSet || update.docChanged) {
@@ -213,9 +321,24 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
             }, 700);
           }
         }),
+        EditorView.domEventHandlers({ mousedown: (event) => {
+          if (activeLanguageRef.current !== "slide" || !event.ctrlKey || event.button !== 0) return false;
+          const target = event.target instanceof Element ? event.target.closest(".cm-slide-source") : null;
+          if (!target) return false;
+          const rect = target.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX >= rect.right || event.clientY < rect.top || event.clientY >= rect.bottom) return false;
+          const match = target.textContent?.match(/^\{\{source:([\w.-]+)\}\}$/);
+          if (match) {
+            event.preventDefault();
+            hostRef.current?.dispatchEvent(new CustomEvent("indigoq:edit-slide-source", { bubbles: true, detail: { tag: match[1] } }));
+            return true;
+          }
+          return false;
+        } }),
       ] }),
     });
     viewRef.current = view;
+    restoreEditor();
     const beginPointerSelection = (event: PointerEvent) => {
       if (event.button !== 0) return;
       const target = event.target as HTMLElement | null;
@@ -249,6 +372,8 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
       view.destroy();
       viewRef.current = null;
     };
+    // CodeMirror owns its lifecycle; callbacks read current state through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -257,7 +382,8 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
     if (detected === activeLanguageRef.current) return;
     activeLanguageRef.current = detected;
     setActiveLanguage(detected);
-    viewRef.current?.dispatch({ effects: languageCompartment.current.reconfigure(languageExtension(detected)) });
+    viewRef.current?.dispatch({ effects: [languageCompartment.current.reconfigure(languageExtension(detected)), slideCompartment.current.reconfigure(detected === "slide" ? slideExtensions() : [])] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [document.text, document.name]);
 
   const textInputIds = textInputs.map((i) => i.id).sort().join(",");
@@ -284,7 +410,7 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
     const resolved = next === "auto" ? detectLanguage(documentRef.current.text, documentRef.current.name) : next;
     activeLanguageRef.current = resolved;
     setActiveLanguage(resolved);
-    viewRef.current?.dispatch({ effects: languageCompartment.current.reconfigure(languageExtension(resolved)) });
+    viewRef.current?.dispatch({ effects: [languageCompartment.current.reconfigure(languageExtension(resolved)), slideCompartment.current.reconfigure(resolved === "slide" ? slideExtensions() : [])] });
   };
 
   const insertSection = () => {
@@ -364,12 +490,20 @@ export default function TextEditorWorkspace({ workspace, graph, onOperation }: T
           if (source && view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: workspaceText(source) } });
         }}><option value="">Import text…</option>{textInputs.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
         <select aria-label="Editor language" value={language} onChange={(event) => chooseLanguage(event.target.value as LanguageMode)}>
-          <option value="auto">Auto · {activeLanguage === "python" ? "Python" : "JavaScript"}</option>
+          <option value="auto">Auto · {activeLanguage}</option>
           <option value="javascript">JavaScript</option>
           <option value="python">Python</option>
+          <option value="markdown">Markdown / Plain Text</option>
+          <option value="slide">Slide · Markdown + source tags</option>
+          <option value="text">Plain Text</option>
         </select>
         <button type="button" className="editor-example" onClick={insertSection} title="Insert a # %% section marker">+ Section</button>
-        <button type="button" className="editor-example" onClick={() => viewRef.current?.dispatch({ changes: { from: 0, to: viewRef.current.state.doc.length, insert: activeLanguageRef.current === "python" ? PYTHON_SANDBOX_EXAMPLE : EXAMPLE } })}>Example</button>
+        {activeLanguage === "slide" && <button type="button" onClick={() => {
+          const view = viewRef.current;
+          if (view) view.dispatch(view.state.replaceSelection(`\n{{source:visual-${Date.now().toString(36)}}}\n`));
+        }}>+ Source tag</button>}
+        {activeLanguage === "slide" && <small className="editor-slide-hint">Type {"{{"} for sources · Ctrl-click tag to configure</small>}
+        <button type="button" className="editor-example" onClick={() => viewRef.current?.dispatch({ changes: { from: 0, to: viewRef.current.state.doc.length, insert: activeLanguageRef.current === "python" ? PYTHON_SANDBOX_EXAMPLE : activeLanguageRef.current === "slide" ? SLIDE_STARTER : EXAMPLE } })}>Example</button>
         <span className="editor-live-badge">● LIVE TEXT</span>
       </div>
       <div className="editor-surface" ref={hostRef} />

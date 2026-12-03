@@ -395,6 +395,14 @@ remain audio. Container detection does not guarantee browser codec support.
 
 ## Python Sandbox
 
+Selecting values in the local Python editor reveals the same visual controls as
+TextEditor: numeric knobs, colour wheels, boolean switches, XY pads and array
+editors. Changes edit the selected literal in the code and use normal draft
+persistence / Auto-update behavior. Python booleans retain `True` / `False` casing.
+Math Lab offers these controls in its equations and vectors/matrices editors too;
+connected read-only equations stay read-only. Controls appear after a deliberate
+selection and settle after pointer selection ends.
+
 Load **Examples → Python Sandbox** for a wired notebook with a TextEditor code
 source, notes and measurement inputs, saved section output, a matplotlib figure,
 and a downstream Data Table.
@@ -429,6 +437,86 @@ process. It applies CPU/time/size limits and blocks network access, subprocesses
 and writes outside the working directory. Packages include numpy, matplotlib,
 and Pillow. This is a local convenience sandbox, not a hardened multi-tenant
 security boundary; run only code you trust.
+
+## Slide Show
+
+Load **Examples → Slide Show** for the **Connected Showcase**: 13 slides with
+DataTable charts, live damped curves from Math Lab, a real Python matplotlib 3D
+sphere, and published Image Studio artwork. Saved PNG figures are included, so
+the example works immediately. Python runs only when you press Run. Rebuild the
+portable example with `uv run --directory backend python ../scripts/build-slideshow-example.py`.
+
+Select **Slide** in TextEditor's language picker or name the document
+`deck.slides.md`. Slide mode is Markdown with highlighted clickable source tags,
+**+ Section**, **+ Source tag**, and a starter Example. Each `# %% Title` starts a
+slide and supplies its displayed title. Without these markers, `##` headings start
+slides. A line containing `---` starts a new layout region. Code fences preserve
+literal markers and tags.
+
+```markdown
+# %% Revenue by region
+
+{{source:revenue}}
+
+---
+
+## From DataTableWorkspace
+
+Edit a revenue cell in the connected Data Table to update the chart.
+```
+
+Open **Slide Show**, press **Present**, and move forward/backward with the left
+and right cursor keys (Space/Enter also advance, Esc exits). Each slide renders
+in a 960×540 design scaled uniformly to fit the window (with letterboxing on
+different aspect ratios). Navigation does not restart fullscreen. Source badges
+are hidden during presentation.
+
+Assign a template to every slide from its per-slide selector:
+
+| Template | Layout |
+|---|---|
+| **Large title / description** | Centered opening slide |
+| **Open canvas** | One region for free-form content |
+| **Two / Three columns** | Equal side-by-side regions |
+| **Two / Three rows** | Equal stacked regions |
+| **Wide left / Wide right** | Asymmetric 2:1 or 1:2 columns |
+| **Diagonal split** | Two regions over contrasting diagonal backgrounds |
+| **Three cards** | Three independently bordered panels |
+| **Quote / attribution** | Emphasized blockquotes |
+| **Accent / section opener** | Large heading with an accent rule |
+
+Templates are **purely layout** — every region uses the same content renderer.
+In TextEditor's **Slide** format, **Ctrl-click directly on `{{source:name}}`** to
+open that slide's source dialog. Ordinary clicks edit text; clicks beside a tag
+do not navigate. **Close**, **Escape**, or **Use this content** return to the
+editor with its cursor, selection, format and scroll position restored. In other
+formats, tags are ordinary text and neither navigate nor offer source completion.
+
+Type **`{{`** in Slide format to open a themed autocomplete popup listing connected
+workspaces and content views (table, bar/line plot, text or published image).
+Choose an option using arrows and Enter or a mouse click to insert a named tag
+and save its source binding. Existing tag names are offered for reuse. Wire the
+desired workspace into Slide Show first so it appears in the popup.
+
+You can also click a tag's badge in Slide Show directly. Content appears exactly
+at its tag, not appended below a slide.
+Choose a directly connected workspace and view: Text / Markdown, Table, Bar chart,
+Line plot, or Published image. Multiple tags can appear on one slide. Matching
+names share a binding; reordering slides preserves named bindings.
+
+- **Data Table → Slide Show**: choose table, bar chart or line plot independently of layout.
+- **FileWorkspace / Image Studio → Slide Show**: select a published image by filename.
+- **Math Lab → Slide Show**: choose Line plot for sampled curves, rather than equation text.
+- **Python Sandbox → Slide Show**: select a captured figure or follow the first published image across new runs. Text/stdout and tables are also available.
+- Missing or disconnected content shows an explanatory placeholder.
+
+Slide titles and per-slide template choices are persisted in the workspace
+`settings` (`tpl:<index>`), so a saved graph reopens the deck as you left it.
+Named bindings persist as JSON in `binding:<name>` settings. Use **Slide text** to
+choose the authoring workspace; other connected text outputs do not become extra
+slides. Header, footer and background image (URL or connected filename) apply
+globally. Markdown images such as `![Dashboard](observatory.png)` resolve against
+connected published files too.
 
 ## Audio / Video Transcoder
 

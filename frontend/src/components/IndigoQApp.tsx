@@ -33,6 +33,7 @@ const EXAMPLES = [
   { file: "interactive-studio", name: "Interactive Studio", description: "Shared controls, simulations, timeline, HTML playground, audio, and dashboard." },
   { file: "data-workbench", name: "Data Workbench", description: "HTTP, JSON transforms, SQL aggregation, Markdown reports, and comparisons." },
   { file: "research-media", name: "Research & Media", description: "Document retrieval, model comparisons, image editing, and local vision AI." },
+  { file: "slide-show", name: "Slide Show", description: "Connected showcase: Markdown layouts, editable DataTable charts, live Math Lab curves, a Python 3D sphere, and Image Studio artwork. Real saved figures included; no AI needed." },
 ];
 
 function BrandMark() {
@@ -89,7 +90,7 @@ export default function IndigoQApp() {
     setMessage(`Loaded ${name}`);
   };
   const loadExample = (example: typeof EXAMPLES[number]) => run(async () => {
-    const response = await fetch(`/examples/${example.file}.json`);
+    const response = await fetch(`/examples/${example.file}.json`, { cache: "no-store" });
     if (!response.ok) throw new Error("Unable to load example graph. Check the app connection and try again.");
     await load(await response.text(), example.name);
     starters.current?.close();

@@ -12,7 +12,7 @@ function load(name) {
 }
 const { compileExpression, parseMath } = load("mathEngine");
 const { contourField } = load("contour");
-const { parseTable, tableCSV, workspaceTable, workspaceText, workspaceFiles, workspaceInputText } = load("workspaceData");
+const { parseTable, tableCSV, workspaceTable, workspaceText, workspaceFiles, workspaceInputText, parseSlides } = load("workspaceData");
 const { documentSource, isPdf, pdfPageText } = load("documentData");
 const { parseGraphFile, serializeGraph } = load("graphFile");
 const { registerWorkspaceFlush, flushWorkspaces } = load("workspaceFlush");
@@ -35,6 +35,41 @@ const { speechResults, appendSpeech } = load("speech");
 const { transformInput } = load("transform");
 const { autoUpdateEnabled, incomingSnapshot } = load("autoUpdate");
 const { STORE_DEFAULT, parseStateMachine, storeInputs, conditionMatches, startStore, stepStore, enterStore, storeOutput, storeHistory } = load("stateStore");
+const { SLIDE_LAYOUTS, slideBlocks, slideRegions, slideBinding, resolveSlideContent } = load("slideshow");
+
+test("slide source tags preserve their position, ignore code fences and survive section reorder", () => {
+  const text = "Intro\n{{source:plot}}\n---\n```md\n{{source:example}}\n---\n```\n{{source:table}}";
+  assert.deepEqual(slideBlocks(text).filter((b) => b.kind === "source").map((b) => b.text), ["plot", "table"]);
+  assert.equal(slideRegions(text).length, 2);
+  const settings = { "binding:plot": JSON.stringify({ workspaceId: "math", view: "line" }) };
+  assert.equal(slideBinding(settings, "plot").workspaceId, "math");
+  assert.equal(slideBinding(settings, "table"), null);
+  assert.deepEqual(parseSlides("# %% One\n```md\n# %% not a slide\n```\n# %% Two\nDone").map((s) => s.title), ["One", "Two"]);
+});
+
+test("slideshow showcase has real plots, published images and valid bindings for every tag", () => {
+  const { graph } = JSON.parse(fs.readFileSync(new URL("../public/examples/slide-show.json", import.meta.url), "utf8"));
+  const show = graph.workspaces.find((w) => w.id === "slides");
+  const sources = graph.workspaces.filter((w) => graph.wires.some((wire) => wire.source === w.id && wire.target === show.id));
+  const slides = parseSlides(workspaceText(sources.find((w) => w.id === show.tool.settings.deckSource)));
+  assert.equal(slides.length, 13);
+  assert.deepEqual(new Set(slides.map((s) => show.tool.settings[`tpl:${s.index}`])), new Set(SLIDE_LAYOUTS.map((l) => l.id)));
+  for (const slide of slides) for (const block of slideBlocks(slide.body).filter((b) => b.kind === "source")) {
+    const binding = slideBinding(show.tool.settings, block.text);
+    const content = resolveSlideContent(binding, sources, graph);
+    assert.notEqual(content.kind, "missing", `${slide.title}: ${block.text}`);
+    if (content.kind === "image") {
+      const png = Buffer.from(content.url.split(",")[1], "base64");
+      assert.ok(png.readUInt32BE(16) >= 800, "real-sized PNG, not a placeholder pixel");
+    }
+    if (binding.workspaceId === "slides-math") {
+      assert.equal(content.kind, "line");
+      assert.equal(content.table.rows.length, 201);
+      assert.ok(content.table.rows.some((row) => Math.abs(Number(row[1])) > 0.5));
+    }
+  }
+  assert.equal(resolveSlideContent({ workspaceId: "gone", view: "image" }, sources, graph).kind, "missing");
+});
 
 test("State Store holds conditions continuously, prioritizes rules, and releases state controls", () => {
   const machine = parseStateMachine(studioDefault("state-store").text);
@@ -861,4 +896,59 @@ test("graph export flush waits for all registered pending drafts", async () => {
   unregisterA(); unregisterB();
   await flushWorkspaces();
   assert.equal(calls.length, 2);
+});
+
+test("parseSlides splits on # %% section markers", () => {
+  const slides = parseSlides("# %% Title\n\nBig title slide.\n\n# %% Bullets\n\n- one\n- two\n");
+  assert.equal(slides.length, 2);
+  assert.equal(slides[0].index, 0);
+  assert.equal(slides[0].title, "Title");
+  assert.equal(slides[0].body, "Big title slide.");
+  assert.equal(slides[1].index, 1);
+  assert.equal(slides[1].title, "Bullets");
+  assert.equal(slides[1].body, "- one\n- two");
+});
+
+test("parseSlides uses %% trailing text as the slide title", () => {
+  const slides = parseSlides("# %% My Custom Title\n\nbody here\n");
+  assert.equal(slides.length, 1);
+  assert.equal(slides[0].title, "My Custom Title");
+  assert.equal(slides[0].body, "body here");
+});
+
+test("parseSlides falls back to ## headings", () => {
+  const slides = parseSlides("## First\n\ncontent one\n\n## Second\n\ncontent two\n");
+  assert.equal(slides.length, 2);
+  assert.equal(slides[0].title, "First");
+  assert.equal(slides[0].body, "content one");
+  assert.equal(slides[1].title, "Second");
+  assert.equal(slides[1].body, "content two");
+});
+
+test("parseSlides returns one untitled slide for plain text", () => {
+  const slides = parseSlides("just some plain text\nwith no markers\n");
+  assert.equal(slides.length, 1);
+  assert.equal(slides[0].title, "Slide 1");
+  assert.equal(slides[0].body, "just some plain text\nwith no markers");
+});
+
+test("parseSlides returns empty for empty input", () => {
+  assert.deepEqual(parseSlides(""), []);
+  assert.deepEqual(parseSlides("   \n\n"), []);
+});
+
+test("parseSlides derives title from first atx heading when no explicit title", () => {
+  const slides = parseSlides("# %%\n\n## Derived Title\n\nbody after heading\n");
+  assert.equal(slides.length, 1);
+  assert.equal(slides[0].title, "Derived Title");
+  assert.equal(slides[0].body, "body after heading");
+});
+
+test("parseSlides trims trailing whitespace and ignores leading content", () => {
+  const slides = parseSlides("intro before any marker\n\n# %% Real One\n\nreal body\n");
+  assert.equal(slides.length, 2);
+  assert.equal(slides[0].title, "Slide 1");
+  assert.equal(slides[0].body, "intro before any marker");
+  assert.equal(slides[1].title, "Real One");
+  assert.equal(slides[1].body, "real body");
 });

@@ -81,7 +81,7 @@ export default function SelectionEditors({ tokens, onChange }: { tokens: Selecti
     const props = { token, onChange: (replacement: string) => onChange(token, replacement) };
     return <section className="selection-editor" key={`${token.from}-${token.kind}`} aria-label={`${token.label} visual editor`}>
       <header>{token.label}<small>{token.kind}</small></header>
-      {token.kind === "colour" ? <ColourEditor {...props} /> : token.kind === "boolean" ? <button className="selection-toggle" type="button" role="switch" aria-label={`Toggle ${token.label}`} aria-checked={token.raw === "true"} onClick={() => props.onChange(token.raw === "true" ? "false" : "true")}><span />{token.raw}</button> : token.kind === "xy" || token.kind === "array" ? <VectorEditor {...props} /> : <NumericEditor {...props} />}
+      {token.kind === "colour" ? <ColourEditor {...props} /> : token.kind === "boolean" ? <button className="selection-toggle" type="button" role="switch" aria-label={`Toggle ${token.label}`} aria-checked={token.raw.toLowerCase() === "true"} onClick={() => props.onChange(token.raw === "True" ? "False" : token.raw === "False" ? "True" : token.raw === "true" ? "false" : "true")}><span />{token.raw}</button> : token.kind === "xy" || token.kind === "array" ? <VectorEditor {...props} /> : <NumericEditor {...props} />}
     </section>;
   })}</div>;
 }

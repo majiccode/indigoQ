@@ -107,7 +107,7 @@ export function detectSelectionTokens(text: string, offset: number, from: number
   add(new RegExp(`\\[\\s*${NUMBER}(?:\\s*,\\s*${NUMBER}){1,63}\\s*\\]`, "gi"), "array");
   add(new RegExp(`(?<![\\w.])${NUMBER}\\s*(?:deg|rad|turn|grad)\\b`, "gi"), "angle");
   add(new RegExp(`(?<![\\w.])${NUMBER}\\s*(?:px|em|rem|vh|vw|vmin|vmax|ms|s|Hz|kHz|MHz|cm|mm|in|pt|%)\\b|(?<![\\w.])${NUMBER}\\s*%`, "gi"), "unit");
-  add(/\b(?:true|false)\b/g, "boolean");
+  add(/\b(?:true|false|True|False)\b/g, "boolean");
   add(new RegExp(`(?<![\\w.#])${NUMBER}(?![\\w.])`, "gi"), "number");
   return tokens.sort((a, b) => a.from - b.from).slice(0, 6).map((token) => token.kind === "array" && token.values.length === 2 ? { ...token, kind: "xy" } : token);
 }

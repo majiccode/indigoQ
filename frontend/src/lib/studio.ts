@@ -11,7 +11,7 @@ export const STUDIO_NAMES: Record<StudioKind, string> = {
   "ocr": "OCR / Document Extractor",
   "python-sandbox": "Python Sandbox",
   "signal-loom": "Signal Loom", "time-machine": "Time Machine",
-  "state-store": "State Store",
+  "state-store": "State Store", "slide-show": "Slide Show",
 };
 export const PYTHON_SANDBOX_EXAMPLE = `# %% Imports
 import math
@@ -82,6 +82,7 @@ export function studioDefault(kind: StudioKind): StudioState {
     ], faces: [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,5,2],[2,5,3],[3,5,4],[4,5,1]] }, null, 2),
     "world-workspace": JSON.stringify({ version: 1, name: "Scene", instances: [] }, null, 2),
     "python-sandbox": PYTHON_SANDBOX_EXAMPLE,
+    "slide-show": "# Welcome to your slide show\n\nEach `# %% Section` below becomes one slide. The first line of every section is the slide title.\n\nWire a TextEditorWorkspace → here so this deck picks up its sections.\n\n---\n\n# %% Title\n\nA clean, big-title slide to open your presentation.\n\n---\n\n# %% Bullets\n\n- Bullet point one\n- Bullet point two\n- Bullet point three\n\nUse `##` headings anywhere to start a new slide too.\n\n---\n\n# %% Two Column\n\nLeft side content goes here.\n\n---\n\n# %% Image\n\n![Sample image](image.png)\n\n---\n\n# %% Table\n\n| Feature | Status |\n|---------|--------|\n| Titles  | ✓ |\n| Bullets | ✓ |\n| Tables  | ✓ |\n\n---\n\n# %% Chart\n\nweek,sales\n1,12\n2,19\n3,7\n4,14\n\n---\n\n# %% Full\n\nUse the **Full** template to render an entire slide as free-form Markdown.\n",
   };
   return { kind, settings: {}, text: text[kind] ?? "", output: "", table: null, files: [] };
 }

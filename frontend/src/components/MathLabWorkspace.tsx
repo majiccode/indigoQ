@@ -11,6 +11,7 @@ import { downloadText, workspaceTable, workspaceText } from "@/lib/workspaceData
 import { connectedControls, useLiveRevision } from "@/lib/studioRuntime";
 import { useToolState } from "./useToolState";
 import NumberField from "./NumberField";
+import SelectionTextarea from "./SelectionTextarea";
 
 const EXAMPLE = "amplitude = 2\nfrequency = 1.5\ndamping = 0.15\n\ny = amplitude * exp(-damping * abs(x)) * sin(frequency * x)\ny = amplitude * cos(frequency * x)\nx = amplitude * sin(y) - 5\nx = 3 * cos(t), y = 2 * sin(t)\nr = 2.5 + 0.8 * cos(4 * theta)\nx^2 + y^2 = 9\ny < sin(x) * 1.2";
 type PlotItem = { label: string; path: string; fill?: string; points: [number, number][] };
@@ -198,7 +199,7 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
     <div className="tool-scroll">
       <label className="tool-field">Equations from<select value={source?.id ?? ""} onChange={(event) => update({ ...state, sourceId: event.target.value, parameters: {} })}><option value="">This workspace</option>{sources.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {state.sourceId && !source && <p className="tool-warning">Equation source is disconnected. Showing local equations.</p>}
-      <textarea className="math-expressions" aria-label="Math expressions" value={expressions} readOnly={!!source} spellCheck={false} onChange={(event) => update({ ...state, expressions: event.target.value, parameters: {} })} />
+      <SelectionTextarea className="math-expressions" aria-label="Math expressions" value={expressions} readOnly={!!source} spellCheck={false} onChange={(event) => update({ ...state, expressions: event.target.value, parameters: {} })} />
       <small className="tool-hint">One equation per line. y = f(x) · x = f(y) · parametric: x = f(t), y = g(t) · polar: r = f(theta) · implicit: f(x, y) = 0 · regions: y &lt; sin(x). Use pi, e, sin, cos, exp, sqrt, abs, log and ^. Use * for multiplication. tmin/tmax parameters set the sweep range.</small>
       {!!Object.keys(controls).length && <small className="tool-hint">Connected controls override matching parameters: {Object.entries(controls).filter(([, value]) => typeof value === "number").map(([name, value]) => `${name}=${Number(Number(value).toFixed(3))}`).join(" · ")}</small>}
       {!!parsed.errors.length && <div className="tool-error" role="alert">{parsed.errors.map((error) => <div key={error}>{error}</div>)}</div>}
@@ -214,7 +215,7 @@ export default function MathLabWorkspace({ workspace, graph, onOperation }: Type
       })}</div>
       <details className="tool-details math-linear">
         <summary>Vectors &amp; matrices</summary>
-        <textarea className="math-expressions math-linear-input" aria-label="Vectors and matrices" value={linear.text} spellCheck={false} onChange={(event) => update({ ...state, linear: { ...linear, text: event.target.value } })} onClick={(event) => selectLinearFromTextarea(event.currentTarget)} onKeyUp={(event) => selectLinearFromTextarea(event.currentTarget)} onSelect={(event) => selectLinearFromTextarea(event.currentTarget)} />
+        <SelectionTextarea className="math-expressions math-linear-input" aria-label="Vectors and matrices" value={linear.text} spellCheck={false} onChange={(event) => update({ ...state, linear: { ...linear, text: event.target.value } })} onClick={(event) => selectLinearFromTextarea(event.currentTarget)} onKeyUp={(event) => selectLinearFromTextarea(event.currentTarget)} onSelect={(event) => selectLinearFromTextarea(event.currentTarget)} />
         <small className="tool-hint">One statement per line. Define any variables: A = [[1, 2], [3, 4]] · v = [1, 2] · w = [3, 4]. Use +, -, *, /, dot(v, w), cross(v, w), scale(v, 2), det(A), inv(A), transpose(A), norm(v) and unit(v). Use * for multiplication.</small>
         {!!linearResult.variables.length && <small className="tool-hint">Click a variable name in the statements or its chip to edit its entries.</small>}
         {!!linearResult.variables.length && <div className="math-linear-variables">{linearResult.variables.map((variable) => <button key={variable.name} type="button" aria-pressed={variable.name === selectedVariable?.name} className={variable.name === selectedVariable?.name ? "is-active" : ""} onClick={() => selectLinearVariable(variable.name, true)}>{variable.name}<small>{linearShape(variable.value)}</small></button>)}</div>}

@@ -137,3 +137,74 @@ export function downloadText(name: string, text: string, type = "text/plain") {
   const link = document.createElement("a"); link.href = url; link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export interface Slide {
+  index: number;
+  title: string;
+  body: string;
+}
+
+interface SlidePart {
+  title?: string;
+  body: string[];
+}
+
+const sectionMarker = /^\s*#\s*%%(?:\s+(.*))?$/;
+const atxHeading = /^\s{0,3}#{1,6}\s+(.+)$/;
+
+function splitSections(text: string, marker: RegExp, captureTitle: boolean): SlidePart[] {
+  const lines = text.split("\n");
+  const parts: SlidePart[] = [];
+  let current: SlidePart = { title: undefined, body: [] };
+  let fence = "";
+  for (const line of lines) {
+    const code = line.match(/^\s*(`{3,}|~{3,})/);
+    if (code) fence = fence ? (code[1][0] === fence[0] && code[1].length >= fence.length ? "" : fence) : code[1];
+    const m = !fence && !code ? line.match(marker) : null;
+    if (m) {
+      parts.push(current);
+      current = { title: captureTitle && m[1] ? m[1].trim() : undefined, body: [] };
+    } else {
+      current.body.push(line);
+    }
+  }
+  parts.push(current);
+  return parts;
+}
+
+function nonEmptyParts(parts: SlidePart[]): SlidePart[] {
+  return parts.filter((part) => part.title || part.body.some((line) => line.trim().length > 0));
+}
+
+function firstHeading(body: string[]): { line: string; text: string } | null {
+  for (const line of body) {
+    const m = line.match(atxHeading);
+    if (m) return { line, text: m[1].trim() };
+  }
+  return null;
+}
+
+function toSlide(part: SlidePart, index: number): Slide {
+  const explicit = part.title;
+  const derived = explicit ?? firstHeading(part.body)?.text ?? `Slide ${index + 1}`;
+  const bodyLines = [...part.body];
+  if (!explicit) {
+    const headingIdx = bodyLines.findIndex((line) => atxHeading.test(line));
+    if (headingIdx !== -1) {
+      bodyLines.splice(headingIdx, 1);
+      if (bodyLines[headingIdx] === "") bodyLines.splice(headingIdx, 1);
+    }
+  }
+  return { index, title: derived, body: bodyLines.join("\n").trim() };
+}
+
+export function parseSlides(markdown: string): Slide[] {
+  const trimmed = markdown.trimEnd();
+  if (!trimmed) return [];
+  const sections = splitSections(trimmed, sectionMarker, true);
+  if (sections.length > 1) {
+    return nonEmptyParts(sections).map((part, i) => toSlide(part, i));
+  }
+  const headings = splitSections(trimmed, /^\s{0,3}##\s+(.+)$/, true);
+  return nonEmptyParts(headings).map((part, i) => toSlide(part, i));
+}

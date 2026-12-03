@@ -9,6 +9,12 @@ uv run uvicorn app.main:app --reload --port 8787
 
 ## Graph and tool API
 
+`slide-show` stores layout choices in `settings["tpl:<index>"]` and named inline
+source bindings as JSON strings in `settings["binding:<name>"]` (workspaceId,
+view, optional fileId). Its browser renderer resolves connected text, tables,
+charts and published image files. The portable example includes an actual Python
+3D figure; presentation does not execute Python automatically.
+
 `state-store` uses shared studio state: machine definitions in `text`, current
 control values in `output`, the last 200 transitions in `table`, and a paused
 runtime snapshot in `settings.snapshot`. Evaluation runs in the browser and never
@@ -30,8 +36,9 @@ IDs remain in-page state; completed/partial answers use normal tool persistence.
 
 The schema includes `ascii-art`, `ambient-mood`, `beatbox`, `usb-debug`,
 `ble-explorer`, `signal-loom`, `time-machine`, `electronic-workspace`, `ffmpeg`,
-`model-workspace`, `world-workspace`, and `python-sandbox`. They use the shared
-studio state: `kind`, `settings`, `text`, `output`, optional `table`, and `files`.
+`model-workspace`, `world-workspace`, `python-sandbox`, and `slide-show`. They
+use the shared studio state: `kind`, `settings`, `text`, `output`, optional
+`table`, and `files`.
 Circuit/model/scene drafts live in `text`; explicit exports publish snapshots in
 `output` and `files`. Python Sandbox code and section results live in `text` and
 `settings.results`; captured images are stored in `files`. Beatbox keeps its

@@ -35,6 +35,7 @@ import OcrWorkspace from "./OcrWorkspace";
 import SignalLoomWorkspace from "./SignalLoomWorkspace";
 import TimeMachineWorkspace from "./TimeMachineWorkspace";
 import StateStoreWorkspace from "./StateStoreWorkspace";
+import SlideShowWorkspace from "./SlideShowWorkspace";
 import { STUDIO_NAMES } from "@/lib/studio";
 import { registerWorkspaceType } from "@/lib/workspaceRegistry";
 
@@ -75,3 +76,4 @@ registerWorkspaceType({ type: "transform", name: STUDIO_NAMES.transform, descrip
 registerWorkspaceType({ type: "usb-debug", name: STUDIO_NAMES["usb-debug"], description: "Interrogate USB devices: read/write endpoints, view traffic as hex and ASCII, publish data as text.", inputs: [], outputs: ["text"], component: UsbDebugWorkspace });
 registerWorkspaceType({ type: "ble-explorer", name: STUDIO_NAMES["ble-explorer"], description: "Scan BLE peripherals, subscribe to GATT characteristics, and publish live heart rate, temperature, and battery readings as a table and text.", inputs: [], outputs: ["text", "table"], component: BleExplorerWorkspace });
 registerWorkspaceType({ type: "world-workspace", name: STUDIO_NAMES["world-workspace"], description: "Scene composer. Place model instances, position them, export world JSON. Wire ModelWorkspace → here for models.", inputs: ["text", "controls"], outputs: ["text", "files"], component: WorldWorkspace });
+registerWorkspaceType({ type: "slide-show", name: STUDIO_NAMES["slide-show"], description: "Build a presentation deck from connected Markdown text. Each `# %% Section` becomes a slide with an assignable template; use cursor keys to present. Wire additional workspaces (tables, images, text) to pull their content onto individual slides via the Source button.", inputs: ["text", "table", "files"], outputs: [], component: SlideShowWorkspace });
