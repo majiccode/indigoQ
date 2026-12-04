@@ -169,7 +169,10 @@ def test_mock_server_validates_config_and_replay_targets(tmp_path: Path) -> None
     client = client_for(tmp_path)
     bad = config(routes=[{**config()["routes"][0], "status": 999}])
     assert client.post("/api/studio/mock/ws-5", json=bad).status_code == 422
-    assert client.post("/api/studio/mock/ws-5/replay", json={"target": "ftp://nope", "speed": 1}).status_code == 422
+    assert client.post(
+        "/api/studio/mock/ws-5/replay",
+        json={"target": "ftp://nope", "speed": 1},
+    ).status_code == 422
     client.post("/api/studio/mock/ws-5", json=config())
     empty = client.post(
         "/api/studio/mock/ws-5/replay",

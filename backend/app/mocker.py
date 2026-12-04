@@ -154,7 +154,9 @@ def _match_path(pattern: str, path: str) -> dict[str, str] | None:
     return params if len(pattern_parts) == len(path_parts) else None
 
 
-def _match_route(config: MockServerConfig, method: str, path: str) -> tuple[MockRoute | None, dict[str, str]]:
+def _match_route(
+    config: MockServerConfig, method: str, path: str
+) -> tuple[MockRoute | None, dict[str, str]]:
     for route in config.routes:
         if route.method not in ("ANY", method):
             continue
@@ -181,7 +183,11 @@ def _lookup(path: str, data: dict) -> str | None:
         return str(uuid4())
     if path == "timestamp":
         return data["time"]
-    for prefix, source in (("query.", data["query"]), ("header.", data["headers"]), ("params.", data["params"])):
+    for prefix, source in (
+        ("query.", data["query"]),
+        ("header.", data["headers"]),
+        ("params.", data["params"]),
+    ):
         if path.startswith(prefix):
             value = source.get(path[len(prefix):])
             return None if value is None else str(value)
@@ -215,7 +221,8 @@ async def _ollama_body(config: MockServerConfig, data: dict) -> str:
         "Generate a realistic JSON HTTP response body for this request. "
         "Respond with JSON only."
     )
-    prompt = f"{instruction}\n\nHTTP request:\n{json.dumps(data['request'], ensure_ascii=False, indent=2)}"
+    request_body = json.dumps(data["request"], ensure_ascii=False, indent=2)
+    prompt = f"{instruction}\n\nHTTP request:\n{request_body}"
     payload = {
         "model": config.ollamaModel,
         "prompt": prompt,
@@ -241,12 +248,13 @@ def _python_body(config: MockServerConfig, data: dict) -> str:
     if not code:
         raise DynamicResponseError("Wire a Python Sandbox or TextEditor with response code")
     wrapped = "import json\nrequest = json.loads(get_text(0))\n" + code
+    request_text = json.dumps(data["request"], ensure_ascii=False)
     result = run_python(
         PythonRunRequest(
             code=wrapped,
             timeout=config.pythonTimeout,
             inputs=SandboxInputs(
-                texts=[SandboxText(name="request", text=json.dumps(data["request"], ensure_ascii=False))]
+                texts=[SandboxText(name="request", text=request_text)]
             ),
         )
     )
@@ -440,8 +448,9 @@ def create_mocker_router() -> APIRouter:
         if delay:
             await asyncio.sleep(delay / 1000)
 
-        dropped = config.dropRate > 0 and random.random() * 100 < config.dropRate
-        failed = not dropped and config.failureRate > 0 and random.random() * 100 < config.failureRate
+        failure_chance = random.random() * 100
+        dropped = config.dropRate > 0 and failure_chance < config.dropRate
+        failed = not dropped and config.failureRate > 0 and failure_chance < config.failureRate
         status = base_status
         response_body = ""
         if dropped:

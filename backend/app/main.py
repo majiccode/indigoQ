@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .bluetooth import router as bluetooth_router
 from .ffmpeg import router as ffmpeg_router
+from .mocker import create_mocker_router
 from .models import (
     AutoUpdateRequest,
     ContentEntry,
@@ -31,7 +32,6 @@ from .models import (
     Workspace,
     WorkspaceTypeRequest,
 )
-from .mocker import create_mocker_router
 from .ocr import create_router as create_ocr_router
 from .ollama import router as ollama_router
 from .python_sandbox import router as python_sandbox_router
