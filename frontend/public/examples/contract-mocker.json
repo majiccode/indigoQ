@@ -1,0 +1,139 @@
+{
+  "format": "indigoq",
+  "version": 1,
+  "graph": {
+    "workspaces": [
+      {
+        "id": "mock-guide",
+        "name": "Start here — Mock Payment API",
+        "type": "text-editor",
+        "x": 0,
+        "y": 0,
+        "width": 440,
+        "height": 620,
+        "contents": [],
+        "editor": {
+          "name": "README.txt",
+          "sourceWorkspaceId": null,
+          "sourceFileId": null,
+          "text": "CONTRACT & TRAFFIC MOCKER\n\nServe a mock payment API without a real server.\n\n1. Press Go online in Mock Payment API. The local backend must be running.\n2. Open Send Test Traffic and press Send. POST /webhook returns 201, and the request appears in the live stream.\n3. Click a captured row to inspect headers, query, body, and the mock response.\n4. Raise failureRate or dropRate in Chaos Knobs and press Send again. Failure returns 500; drop returns status 444.\n5. Raise latency to slow every response. Traffic Dashboard mirrors the live capture.\n\nTry GET /users/42, or copy the cURL snippet into a terminal. Route bodies support {{method}}, {{path}}, {{body.type}}, {{query.name}}, {{uuid}}, and {{timestamp}}.\n\nSwitch Dynamic response source to static, template, Ollama generation, or Python sandbox. Taking the workspace offline returns 503.\n\nNo AI or hardware is required for the template example."
+        }
+      },
+      {
+        "id": "mock-controls",
+        "name": "Chaos Knobs",
+        "type": "controls",
+        "autoUpdate": true,
+        "x": 0,
+        "y": 660,
+        "width": 440,
+        "height": 340,
+        "contents": [],
+        "tool": {
+          "kind": "controls",
+          "settings": {},
+          "text": "[{\"name\":\"latency\",\"type\":\"number\",\"value\":0,\"min\":0,\"max\":2000,\"step\":50},{\"name\":\"failureRate\",\"type\":\"number\",\"value\":0,\"min\":0,\"max\":100,\"step\":5},{\"name\":\"dropRate\",\"type\":\"number\",\"value\":0,\"min\":0,\"max\":100,\"step\":5}]",
+          "output": "{\"latency\":0,\"failureRate\":0,\"dropRate\":0}"
+        }
+      },
+      {
+        "id": "mock-contract",
+        "name": "Mock Payment API",
+        "type": "contract-mocker",
+        "autoUpdate": true,
+        "x": 520,
+        "y": 0,
+        "width": 760,
+        "height": 820,
+        "contents": [],
+        "tool": {
+          "kind": "contract-mocker",
+          "settings": {
+            "online": false
+          },
+          "text": "{\n  \"version\": 1,\n  \"routes\": [\n    {\n      \"id\": \"route-health\",\n      \"method\": \"GET\",\n      \"path\": \"/health\",\n      \"status\": 200,\n      \"body\": \"{\\\"status\\\":\\\"ok\\\",\\\"service\\\":\\\"contract-mocker\\\",\\\"time\\\":\\\"{{timestamp}}\\\"}\",\n      \"contentType\": \"application/json\",\n      \"headers\": {},\n      \"delayMs\": 0\n    },\n    {\n      \"id\": \"route-user\",\n      \"method\": \"GET\",\n      \"path\": \"/users/:id\",\n      \"status\": 200,\n      \"body\": \"{\\\"id\\\":\\\"{{id}}\\\",\\\"name\\\":\\\"Ada Lovelace\\\",\\\"role\\\":\\\"engineer\\\",\\\"request\\\":{\\\"method\\\":\\\"{{method}}\\\",\\\"path\\\":\\\"{{path}}\\\"}}\",\n      \"contentType\": \"application/json\",\n      \"headers\": {},\n      \"delayMs\": 0\n    },\n    {\n      \"id\": \"route-webhook\",\n      \"method\": \"POST\",\n      \"path\": \"/webhook\",\n      \"status\": 201,\n      \"body\": \"{\\\"received\\\":true,\\\"event\\\":\\\"{{body.type}}\\\",\\\"amount\\\":{{body.amount}},\\\"uuid\\\":\\\"{{uuid}}\\\"}\",\n      \"contentType\": \"application/json\",\n      \"headers\": {},\n      \"delayMs\": 0\n    }\n  ],\n  \"latencyMs\": 0,\n  \"jitterMs\": 0,\n  \"failureRate\": 0,\n  \"failureStatus\": 500,\n  \"dropRate\": 0,\n  \"responseMode\": \"template\",\n  \"sourceId\": \"\"\n}",
+          "output": "",
+          "table": {
+            "kind": "data-table",
+            "columns": [
+              "time",
+              "method",
+              "path",
+              "status",
+              "latencyMs",
+              "query",
+              "headers",
+              "body"
+            ],
+            "rows": []
+          }
+        }
+      },
+      {
+        "id": "mock-sender",
+        "name": "Send Test Traffic",
+        "type": "http-client",
+        "x": 1320,
+        "y": 0,
+        "width": 480,
+        "height": 540,
+        "contents": [],
+        "tool": {
+          "kind": "http-client",
+          "settings": {
+            "url": "http://127.0.0.1:8787/mock/mock-contract/webhook",
+            "method": "POST",
+            "headers": "{\"Content-Type\":\"application/json\"}"
+          },
+          "text": "{\"type\":\"charge.succeeded\",\"amount\":42}",
+          "output": ""
+        }
+      },
+      {
+        "id": "mock-dashboard",
+        "name": "Traffic Dashboard",
+        "type": "dashboard",
+        "autoUpdate": true,
+        "x": 1320,
+        "y": 600,
+        "width": 640,
+        "height": 520,
+        "contents": [],
+        "tool": {
+          "kind": "dashboard",
+          "settings": {},
+          "text": "Mock API traffic — captured requests and the selected payload arrive from Mock Payment API.",
+          "output": ""
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "mock-controls-wire",
+        "source": "mock-controls",
+        "sourcePort": {
+          "side": "right",
+          "t": 0.5
+        },
+        "target": "mock-contract",
+        "targetPort": {
+          "side": "left",
+          "t": 0.35
+        }
+      },
+      {
+        "id": "mock-dashboard-wire",
+        "source": "mock-contract",
+        "sourcePort": {
+          "side": "right",
+          "t": 0.5
+        },
+        "target": "mock-dashboard",
+        "targetPort": {
+          "side": "left",
+          "t": 0.5
+        }
+      }
+    ]
+  }
+}

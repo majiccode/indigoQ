@@ -36,6 +36,7 @@ import SignalLoomWorkspace from "./SignalLoomWorkspace";
 import TimeMachineWorkspace from "./TimeMachineWorkspace";
 import StateStoreWorkspace from "./StateStoreWorkspace";
 import SlideShowWorkspace from "./SlideShowWorkspace";
+import ContractMockerWorkspace from "./ContractMockerWorkspace";
 import { STUDIO_NAMES } from "@/lib/studio";
 import { registerWorkspaceType } from "@/lib/workspaceRegistry";
 
@@ -45,7 +46,7 @@ registerWorkspaceType({ type: "time-machine", name: STUDIO_NAMES["time-machine"]
 registerWorkspaceType({ type: "state-store", name: STUDIO_NAMES["state-store"], description: "Build a state machine with value conditions, sustained holds, timers, manual transitions, and replay-aware history.", inputs: ["text", "table", "controls"], outputs: ["text", "table", "controls"], component: StateStoreWorkspace });
 registerWorkspaceType({ type: "ascii-art", name: "ASCII Art", description: "Render connected images or tables as ASCII/braille art and publish as text.", inputs: ["files", "table"], outputs: ["text", "files"], component: ASCIIArtWorkspace });
 registerWorkspaceType({ type: "audio-lab", name: STUDIO_NAMES["audio-lab"], description: "Synthesis, filters, oscilloscope, spectrum, and recording.", inputs: ["files", "text", "controls"], outputs: ["files"], component: AudioWorkspace });
-registerWorkspaceType({ type: "beatbox", name: STUDIO_NAMES.beatbox, description: "Record up to eight looping vocal beats, overdub in sync or free time, mix each track with knobs, and export a mixed loop.", inputs: ["controls"], outputs: ["files"], component: BeatBoxWorkspace });
+registerWorkspaceType({ type: "beatbox", name: STUDIO_NAMES.beatbox, description: "Record up to eight looping vocal beats of any length, overdub with a metronome count-in or in free time, mix each track with knobs, and export a mixed loop.", inputs: ["controls"], outputs: ["files"], component: BeatBoxWorkspace });
 registerWorkspaceType({ type: "ffmpeg", name: STUDIO_NAMES["ffmpeg"], description: "Extract audio from video, convert formats, trim clips, and transcribe speech to text.", inputs: ["files"], outputs: ["files", "text"], component: FfmpegWorkspace });
 registerWorkspaceType({ type: "chart-studio", name: STUDIO_NAMES["chart-studio"], description: "Explore tables with charts, brush rows, and export images.", inputs: ["table"], outputs: ["table", "text", "files"], component: ChartWorkspace });
 registerWorkspaceType({ type: "controls", name: STUDIO_NAMES.controls, description: "Named sliders, toggles, colors, choices, and triggers.", inputs: ["controls"], outputs: ["controls", "text"], component: ControlsWorkspace });
@@ -77,3 +78,4 @@ registerWorkspaceType({ type: "usb-debug", name: STUDIO_NAMES["usb-debug"], desc
 registerWorkspaceType({ type: "ble-explorer", name: STUDIO_NAMES["ble-explorer"], description: "Scan BLE peripherals, subscribe to GATT characteristics, and publish live heart rate, temperature, and battery readings as a table and text.", inputs: [], outputs: ["text", "table"], component: BleExplorerWorkspace });
 registerWorkspaceType({ type: "world-workspace", name: STUDIO_NAMES["world-workspace"], description: "Scene composer. Place model instances, position them, export world JSON. Wire ModelWorkspace → here for models.", inputs: ["text", "controls"], outputs: ["text", "files"], component: WorldWorkspace });
 registerWorkspaceType({ type: "slide-show", name: STUDIO_NAMES["slide-show"], description: "Build a presentation deck from connected Markdown text. Each `# %% Section` becomes a slide with an assignable template; use cursor keys to present. Wire additional workspaces (tables, images, text) to pull their content onto individual slides via the Source button.", inputs: ["text", "table", "files"], outputs: [], component: SlideShowWorkspace });
+registerWorkspaceType({ type: "contract-mocker", name: STUDIO_NAMES["contract-mocker"], description: "Go online to serve local mock HTTP routes with a live request stream, payload inspector, chaos sliders, cURL snippets, and replay. Wire Shared Controls for chaos or Ollama/Python for dynamic response bodies.", inputs: ["controls", "text", "table"], outputs: ["text", "table"], component: ContractMockerWorkspace });

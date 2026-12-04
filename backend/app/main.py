@@ -31,6 +31,7 @@ from .models import (
     Workspace,
     WorkspaceTypeRequest,
 )
+from .mocker import create_mocker_router
 from .ocr import create_router as create_ocr_router
 from .ollama import router as ollama_router
 from .python_sandbox import router as python_sandbox_router
@@ -71,6 +72,7 @@ def create_app(data_file: Path | None = None) -> FastAPI:
         max_age=600,
     )
     app.include_router(bluetooth_router)
+    app.include_router(create_mocker_router())
     app.include_router(create_ocr_router(store))
     app.include_router(ollama_router)
     app.include_router(ffmpeg_router)

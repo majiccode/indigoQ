@@ -33,10 +33,15 @@ IDs remain in-page state; completed/partial answers use normal tool persistence.
 - `GET /api/studio/bluetooth/scan`: best-effort BLE discovery through `bleak` on
   the backend host. Returns name, address, RSSI, and advertised service UUIDs.
   Browsers still use Web Bluetooth for GATT connection and subscriptions.
+- `POST/DELETE /api/studio/mock/{workspace}`: configure or take a Contract & Traffic
+  Mocker server offline. Requests are served from `/mock/{workspace}/{path}`.
+- `GET /api/studio/mock/{workspace}/events?after=N`: poll captured requests.
+  `POST .../clear` empties the capture and `POST .../replay` resends events.
 
 The schema includes `ascii-art`, `ambient-mood`, `beatbox`, `usb-debug`,
 `ble-explorer`, `signal-loom`, `time-machine`, `electronic-workspace`, `ffmpeg`,
-`model-workspace`, `world-workspace`, `python-sandbox`, and `slide-show`. They
+`model-workspace`, `world-workspace`, `python-sandbox`, `slide-show`, and
+`contract-mocker`. They
 use the shared studio state: `kind`, `settings`, `text`, `output`, optional
 `table`, and `files`.
 Circuit/model/scene drafts live in `text`; explicit exports publish snapshots in

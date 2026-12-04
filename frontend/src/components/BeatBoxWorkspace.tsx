@@ -6,14 +6,12 @@ import type { TypedWorkspaceProps } from "@/lib/workspaceRegistry";
 import { connectedWorkspaces } from "@/lib/workspaceRegistry";
 import { connectedControls } from "@/lib/studioRuntime";
 import {
-  BEATBOX_FREE_MAX_SECONDS,
   BEATBOX_LOOP_BARS,
   encodeWav,
   formatHz,
   loopDurationSeconds,
   parseBeatBoxConfig,
   serializeBeatBoxConfig,
-  syncPlaybackRate,
   toneToHz,
   type BeatBoxConfig,
   type BeatBoxTrack,
@@ -174,9 +172,8 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
       const buffer = buffers.current.get(track.id);
       if (!buffer) return;
       if (syncStart === null) syncStart = engine.nextSyncStart();
-      const rate = syncPlaybackRate(buffer.duration, loopLength) * track.pitch;
       engine.stop(track.id);
-      engine.start(track.id, buffer, syncStart, rate);
+      engine.start(track.id, buffer, syncStart, track.pitch);
     });
   }, [loopLength]);
 
@@ -210,8 +207,7 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
         if (!response.ok) continue;
         const data = await response.arrayBuffer();
         const buffer = await context.decodeAudioData(data);
-        const trimmedBuffer = engine.trimTrailingSilence(buffer);
-        const loopBuffer = track.mode === "sync" ? engine.padToLength(trimmedBuffer, loopLength) : trimmedBuffer;
+        const loopBuffer = engine.trimTrailingSilence(buffer);
         buffers.current.set(track.id, loopBuffer);
         loadedIds[track.id] = true;
         loadedDurations[track.id] = loopBuffer.duration;
@@ -222,7 +218,7 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
       setDurations((current) => ({ ...current, ...loadedDurations }));
       setLoaded((value) => value + 1);
     }
-  }, [getEngine, loopLength]);
+  }, [getEngine]);
 
   const updateTrack = (id: string, change: Partial<BeatBoxTrack>) => {
     const next = { ...configRef.current, tracks: configRef.current.tracks.map((track) => track.id === id ? { ...track, ...change } : track) };
@@ -251,9 +247,7 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
       const buffer = buffers.current.get(track.id);
       if (!buffer) throw new Error("Record a loop for this track first.");
       engine.setMixer(resolvedRef.current, resolvedRef.current.some((item) => item.solo));
-      const baseRate = track.mode === "sync" ? syncPlaybackRate(buffer.duration, loopLength) : 1;
-      const rate = baseRate * track.pitch;
-      engine.start(track.id, buffer, track.mode === "sync" ? engine.nextSyncStart() : 0, rate);
+      engine.start(track.id, buffer, track.mode === "sync" ? engine.nextSyncStart() : 0, track.pitch);
       setPlaying((current) => ({ ...current, [track.id]: true }));
     } catch (reason) {
       setError(message(reason));
@@ -275,9 +269,7 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
       const nextPlaying: Record<string, boolean> = {};
       for (const track of playable) {
         const buffer = buffers.current.get(track.id)!;
-        const baseRate = track.mode === "sync" ? syncPlaybackRate(buffer.duration, loopLength) : 1;
-        const rate = baseRate * track.pitch;
-        engine.start(track.id, buffer, track.mode === "sync" ? syncStart : 0, rate);
+        engine.start(track.id, buffer, track.mode === "sync" ? syncStart : 0, track.pitch);
         nextPlaying[track.id] = true;
       }
       setPlaying(nextPlaying);
@@ -319,7 +311,8 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
       await loadLoops();
       engine.setMixer(resolvedRef.current, resolvedRef.current.some((item) => item.solo));
       const result = await engine.record({
-        duration: track.mode === "sync" ? loopLength : null,
+        duration: null,
+        sync: track.mode === "sync",
         bpm: configRef.current.bpm,
         beatsPerBar: configRef.current.beatsPerBar,
         countInBeats: track.mode === "sync" && configRef.current.click ? configRef.current.beatsPerBar : 0,
@@ -343,18 +336,14 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
         size: result.blob.size,
         dataUrl: await blobToDataUrl(result.blob),
       };
-      const trimmedBuffer = engine.trimTrailingSilence(result.buffer);
-      const loopBuffer = track.mode === "sync" ? engine.padToLength(trimmedBuffer, loopLength) : trimmedBuffer;
+      const loopBuffer = engine.trimTrailingSilence(result.buffer);
       buffers.current.set(track.id, loopBuffer);
       setBufferIds((current) => ({ ...current, [track.id]: true }));
-      setDurations((current) => ({ ...current, [track.id]: trimmedBuffer.duration }));
+      setDurations((current) => ({ ...current, [track.id]: loopBuffer.duration }));
       const nextFiles = [...filesRef.current.filter((item) => item.id !== fileId), file];
       const nextTracks = configRef.current.tracks.map((item) => item.id === track.id ? { ...item, fileId } : item);
       app.patch({ text: serializeBeatBoxConfig({ ...configRef.current, tracks: nextTracks }), files: nextFiles });
-      const baseRate = track.mode === "sync" ? syncPlaybackRate(loopBuffer.duration, loopLength) : 1;
-      const rate = baseRate * track.pitch;
-      engine.start(track.id, loopBuffer, 0, rate);
-      engine.resetTransport();
+      engine.start(track.id, loopBuffer, track.mode === "sync" ? engine.nextSyncStart() : 0, track.pitch);
       setPlaying((current) => ({ ...current, [track.id]: true }));
     } catch (reason) {
       if (mounted.current && message(reason) !== "Recording cancelled") setError(message(reason));
@@ -402,8 +391,7 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
       const mixTracks: MixTrack[] = configNow.tracks.flatMap((track, index) => {
         const buffer = buffers.current.get(track.id);
         if (!buffer) return [];
-        const baseRate = track.mode === "sync" ? syncPlaybackRate(buffer.duration, exportSeconds) : 1;
-        return [{ ...resolveTrack(track, index, connectedControls(props.graph, props.workspace.id)), buffer, rate: baseRate * track.pitch }];
+        return [{ ...resolveTrack(track, index, connectedControls(props.graph, props.workspace.id)), buffer, rate: track.pitch }];
       });
       if (!mixTracks.length) throw new Error("Record at least one loop first.");
       const mixed = await engine.renderMix(mixTracks, exportSeconds);
@@ -453,16 +441,14 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
         const isRecording = recording === track.id;
         const isOff = !track.enabled;
         const duration = durations[track.id];
-        const durationLabel = track.mode === "sync"
-          ? `${config.loopBars} bar${config.loopBars === 1 ? "" : "s"} · ${Math.round(loopLength)}s`
-          : duration ? `${duration.toFixed(1)}s loop` : "free length";
+        const durationLabel = duration ? `${duration.toFixed(1)}s loop` : "no loop yet";
         return <section className={`beatbox-track${isRecording ? " is-recording" : ""}${active ? " is-playing" : ""}${isOff ? " is-off" : ""}`} key={track.id}>
           <div className="beatbox-track-main">
             <span className="beatbox-track-index" aria-hidden="true">{n}</span>
             <div className="beatbox-track-name"><strong>{track.name}</strong><small>{track.mode === "sync" ? "Sync" : "Free"} · {durationLabel}</small></div>
             <canvas className="beatbox-eq" ref={(node) => { eqRefs.current[index] = node; }} width={168} height={44} aria-label={`${track.name} equalizer`} />
             <div className="beatbox-track-actions">
-              <button type="button" className={isRecording ? "beatbox-record is-live" : "beatbox-record"} aria-label={`${phase === "count-in" ? "Cancel count-in" : isRecording ? "Stop recording" : "Record"} ${track.name}`} title={phase === "count-in" ? "Cancel count-in" : isRecording ? "Stop recording" : "Record a loop"} disabled={recording !== null && !isRecording || isOff} onClick={() => void toggleRecord(track)}>{isRecording ? (phase === "count-in" ? "✕" : "■") : "●"} Rec</button>
+              <button type="button" className={isRecording ? "beatbox-record is-live" : "beatbox-record"} aria-label={`${phase === "count-in" ? "Cancel count-in" : isRecording ? "Stop recording" : "Record"} ${track.name}`} title={phase === "count-in" ? "Cancel count-in" : isRecording ? "Stop recording" : "Record a loop"} disabled={recording !== null && !isRecording || isOff} onClick={() => void toggleRecord(track)}>{isRecording ? (phase === "count-in" ? "✕ Cancel" : "■ Stop") : "● Rec"}</button>
               <button type="button" aria-label={`Mute ${track.name}`} aria-pressed={mix.muted} onClick={() => updateTrack(track.id, { muted: !mix.muted })}>M</button>
               <button type="button" aria-label={`Solo ${track.name}`} aria-pressed={mix.solo} onClick={() => updateTrack(track.id, { solo: !mix.solo })}>S</button>
               <button type="button" aria-label={`Clear ${track.name} sample`} title="Clear recorded sample (the track stays)" disabled={!hasAudio(track) || isRecording} onClick={() => clearTrack(track)}>×</button>
@@ -486,6 +472,6 @@ export default function BeatBoxWorkspace(props: TypedWorkspaceProps) {
       <small className="tool-hint">Positive values trim the start of sync recordings; negative values pad silence. Use headphones while overdubbing to avoid capturing the other loops.</small>
     </details>
 
-    <small className="tool-hint">Click <strong>Rec</strong> to capture a loop. Sync loops use the BPM and bar length above and stay aligned; Free loops use whatever length you record (up to {BEATBOX_FREE_MAX_SECONDS}s). Mix knobs are per track; connected controls named <code>level1…8</code>, <code>pan1…8</code>, <code>tone1…8</code>, <code>space1…8</code>, <code>mute1…8</code>, <code>solo1…8</code>, and <code>master</code> override them. Microphone access requires Chrome/Edge on localhost or HTTPS.</small>
+    <small className="tool-hint">Click <strong>Rec</strong> to record, then press <strong>Stop</strong> when you are done: each loop can be any length. Sync tracks count in with the metronome before recording begins. Mix knobs are per track; connected controls named <code>level1…8</code>, <code>pan1…8</code>, <code>tone1…8</code>, <code>space1…8</code>, <code>mute1…8</code>, <code>solo1…8</code>, and <code>master</code> override them. Microphone access requires Chrome/Edge on localhost or HTTPS.</small>
   </StudioShell>;
 }

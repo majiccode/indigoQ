@@ -89,7 +89,7 @@ export interface OllamaState {
   sourceIds: string[];
 }
 
-export type StudioKind = "controls" | "simulation" | "playground" | "audio-lab" | "beatbox" | "ffmpeg" | "http-client" | "transform" | "document-preview" | "diff" | "image-studio" | "ascii-art" | "ambient-mood" | "usb-debug" | "ble-explorer" | "sql" | "model-bench" | "knowledge" | "ocr" | "timeline" | "dashboard" | "chart-studio" | "speech-to-text" | "text-to-speech" | "system-monitor" | "electronic-workspace" | "model-workspace" | "world-workspace" | "python-sandbox" | "signal-loom" | "time-machine" | "state-store" | "slide-show";
+export type StudioKind = "controls" | "simulation" | "playground" | "audio-lab" | "beatbox" | "ffmpeg" | "http-client" | "transform" | "document-preview" | "diff" | "image-studio" | "ascii-art" | "ambient-mood" | "usb-debug" | "ble-explorer" | "sql" | "model-bench" | "knowledge" | "ocr" | "timeline" | "dashboard" | "chart-studio" | "speech-to-text" | "text-to-speech" | "system-monitor" | "electronic-workspace" | "model-workspace" | "world-workspace" | "python-sandbox" | "signal-loom" | "time-machine" | "state-store" | "slide-show" | "contract-mocker";
 export interface StudioState {
   kind: StudioKind;
   settings: Record<string, string | number | boolean>;

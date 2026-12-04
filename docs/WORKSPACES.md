@@ -15,6 +15,7 @@ Export Files workspace. Each tool is also available from the workspace picker.
 | Browser-approved USB device | USB Debug → Document Preview / Ollama | Published traffic log |
 | Browser-approved BLE peripheral | BLE Explorer → Dashboard / Chart Studio | Live sensor table and log |
 | TextEditor code + text/table inputs | Python Sandbox → Data Table / Ollama / FileWorkspace | Section outputs, tables, and matplotlib/PIL images |
+| Shared Controls + TextEditor/Ollama/Python Sandbox | Contract & Traffic Mocker → Chart Studio / Data Table / Dashboard | Mock API traffic, chaos, and dynamic responses |
 
 Edits to circuits, model geometry, scene instances, and tool settings are saved
 with the graph. Export/publish actions create explicit downstream snapshots and
@@ -542,17 +543,15 @@ The **Beatbox Loop Station** (`beatbox`) is an eight-track vocal loop recorder.
 Each track has its own segmented LED equalizer and **Rec**, **Loop**, **Mute**,
 **Solo**, **Mix**, and **Clear** controls.
 
-- **Sync loops** are the default. Set **BPM** and **Loop** length (1, 2, 4, or 8
-  bars). Recording starts after a one-bar count-in and is trimmed or padded to
-  the exact loop length, so every sync track stays in pace. Trailing silence is
-  trimmed from recordings so short takes don't pad out the loop; sync loops are
-  re-padded to the loop length so playback stays at normal speed (no pitch
-  change). Changing BPM or loop length retimes saved sync loops to the new bar.
-  Overdub by pressing **Rec** on another track while the others keep playing.
-  Press **Rec** again during the count-in to cancel, or while recording to stop
-  and keep the loop.
-- **Free loops** record until you press **Rec** again, up to 30 seconds. They loop
-  independently of the shared tempo.
+- **Sync tracks** are the default. Set **BPM** and **Loop** length (1, 2, 4, or 8
+  bars) to control the metronome count-in and beat-aligned start. After the
+  count-in, recording continues until you press **Stop**, so each take can be any
+  length and every track loops at its own recorded duration. Trailing silence is
+  trimmed. Overdub by pressing **Rec** on another track while the others keep
+  playing. Press **Rec** again during the count-in to cancel, or while recording
+  to stop and keep the loop.
+- **Free loops** record immediately with no count-in and continue until you press
+  **Stop**. They loop independently of the shared tempo.
 - **×** clears the recorded loop from its track but keeps the track slot, so you
   can record again or use the track for connected controls.
 - **Off** stops a track from playing while keeping its row, sample, and settings.
@@ -567,6 +566,61 @@ Each track has its own segmented LED equalizer and **Rec**, **Loop**, **Mute**,
   other loops. Microphone capture requires Chrome or Edge on localhost or HTTPS.
   Positive **Advanced → Input trim** values remove latency from the start of
   sync recordings; negative values add a short lead-in.
+
+## Contract & Traffic Mocker
+
+The **Contract & Traffic Mocker** (`contract-mocker`) serves a small mock HTTP API
+from the local backend so you can exercise downstream tools without a real
+server. Load **Examples → Mock Payment API** for a ready-wired canvas with a mock
+webhook route, an HTTP Client to send test traffic, chaos controls, and a live
+traffic dashboard. No AI or hardware is needed for the template example.
+
+Press **Go online** to register the workspace's routes; requests are then
+served at:
+
+```
+http://<backend-host>:8787/mock/<workspace-id>/<path>
+```
+
+The frontend dev server also proxies `/mock/...`, so browser tools can use
+`http://localhost:3000/mock/<workspace-id>/<path>`. Taking the workspace offline
+returns `503` to new requests.
+
+- **Routes** have a method (`ANY`, `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
+  `HEAD`, `OPTIONS`), a path, status, content type, response body, and per-route
+  delay. Paths support `:params` (`/users/:id`) and trailing `*wildcards`
+  (`/files/*rest`). The first listed route that matches wins.
+- **Response bodies** default to `template` mode with placeholders:
+  `{{method}}`, `{{path}}`, `{{body}}`, `{{json}}`, `{{query}}`, `{{headers}}`,
+  `{{uuid}}`, `{{timestamp}}`, `{{query.name}}`, `{{header.name}}`,
+  `{{params.id}}`, and `{{body.field}}`. Use **static** mode to return the body
+  unchanged.
+- **Dynamic responses** switch to **Ollama** or **Python** mode. Wire an Ollama
+  workspace to reuse its prompt, model, system prompt, and temperature, or wire a
+  Python Sandbox to run its code. Python receives the parsed request as
+  `request = {"method", "path", "query", "headers", "body", "params"}` and its
+  stdout becomes the response body. With **Auto**, a wired Ollama source selects
+  Ollama, a wired Python Sandbox selects Python, and otherwise the template is
+  used.
+- **Chaos controls** can be wired from Shared Controls or any control source.
+  Recognized names are `latency`/`latencyMs`, `jitter`/`jitterMs`,
+  `failure`/`failureRate`/`errorRate`, `drop`/`dropRate`, and
+  `failureStatus`/`errorStatus`. Dropped requests return status `444` with an
+  `x-indigoq-dropped: 1` header; injected failures return the configured status
+  (default `500`). Mock responses add permissive CORS headers.
+- **Live stream** polls the backend and shows every request with method, path,
+  status, latency, query, headers, and body. Selecting a row publishes its
+  request/response as text and shows a JSON inspector. JSON object bodies are also
+  flattened into extra table columns for Chart Studio, Data Table, or SQL
+  Explorer.
+- **Replay** resends captured requests to another HTTP/HTTPS URL at 0.25×–8×
+  speed, with an option to send only the selected request. Hop-by-hop headers are
+  stripped. **Clear** empties the capture; up to 300 events are retained.
+- Use the cURL and Fetch snippets in the route editor to copy a ready-to-paste
+  request.
+- The workspace publishes `text` and `table`, so it can feed Dashboard, Chart
+  Studio, Data Table, SQL Explorer, Time Machine, or any text consumer. Add
+  shared controls as wires for live chaos tuning while traffic is flowing.
 
 ## Related documentation
 

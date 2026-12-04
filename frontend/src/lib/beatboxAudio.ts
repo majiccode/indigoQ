@@ -13,6 +13,7 @@ export interface RecordOptions {
   countInBeats: number;
   inputOffsetMs: number;
   click: boolean;
+  sync?: boolean;
   onPhase?: (phase: "count-in" | "recording") => void;
 }
 
@@ -374,14 +375,14 @@ export class BeatBoxEngine {
       if (recorder.state === "inactive") recorder.start();
       options.onPhase?.("recording");
     };
-    if (options.duration === null) {
-      begin();
-      this.stopTimer = setTimeout(finish, RECORD_MAX_SECONDS * 1000);
-    } else {
-      const beat = 60 / Math.max(1, options.bpm);
-      const countIn = Math.max(0, options.countInBeats) * beat;
+    const beat = 60 / Math.max(1, options.bpm);
+    const countInBeats = Math.max(0, options.countInBeats);
+    const countIn = countInBeats * beat;
+    const alignToGrid = Boolean(options.sync) || options.duration !== null;
+    let leadMs = 0;
+    if (alignToGrid) {
       const start = this.nextSyncStart(countIn + 0.1);
-      if (options.click) {
+      if (options.click && countInBeats > 0) {
         const leadBeats = Math.max(1, Math.ceil((start - context.currentTime) / beat - 1e-6));
         for (let index = leadBeats; index >= 1; index--) {
           const at = start - index * beat;
@@ -389,10 +390,14 @@ export class BeatBoxEngine {
         }
         this.click(start, true);
       }
-      const lead = Math.max(0, (start - context.currentTime) * 1000);
-      options.onPhase?.("count-in");
-      this.phaseTimer = setTimeout(begin, lead);
-      this.stopTimer = setTimeout(finish, lead + options.duration * 1000);
+      leadMs = Math.max(0, (start - context.currentTime) * 1000);
+      if (leadMs > 0 || countInBeats > 0) options.onPhase?.("count-in");
+      this.phaseTimer = setTimeout(begin, leadMs);
+    } else {
+      begin();
+    }
+    if (options.duration !== null) {
+      this.stopTimer = setTimeout(finish, leadMs + options.duration * 1000);
     }
     let blob: Blob;
     try {

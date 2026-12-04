@@ -11,7 +11,10 @@ const nextConfig: NextConfig = {
     // Files are stored as base64 in graph requests, so allow that overhead too.
     experimental: { proxyClientMaxBodySize: "150mb" },
     async rewrites() {
-      return [{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }];
+      return [
+        { source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` },
+        { source: "/mock/:path*", destination: `${API_ORIGIN}/mock/:path*` },
+      ];
     },
   } : {}),
 };
