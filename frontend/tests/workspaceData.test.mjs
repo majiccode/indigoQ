@@ -36,6 +36,8 @@ const { transformInput } = load("transform");
 const { autoUpdateEnabled, incomingSnapshot } = load("autoUpdate");
 const { STORE_DEFAULT, parseStateMachine, storeInputs, conditionMatches, startStore, stepStore, enterStore, storeOutput, storeHistory } = load("stateStore");
 const { SLIDE_LAYOUTS, slideBlocks, slideRegions, slideBinding, resolveSlideContent } = load("slideshow");
+const { addInstrument, addPattern, appendOrderStep, cloneSong, defaultInstrument, duplicateInstrument, duplicatePattern, emptySong, exampleSong, moveOrderStep, parseSongText, removeInstrument, removeOrderStep, removePattern, renderAudition, renderSong, rowSample, serializeSong, setCell, songDurationSeconds, trackerKeyOffset, updateInstrument, updateSong, validateSong } = load("chiptune");
+const { fftMagnitude, nextPowerOfTwo, numbersFromTable, numbersFromText } = load("fft");
 
 test("slide source tags preserve their position, ignore code fences and survive section reorder", () => {
   const text = "Intro\n{{source:plot}}\n---\n```md\n{{source:example}}\n---\n```\n{{source:table}}";
@@ -885,6 +887,103 @@ test("JSON paths, ranked source passages, and line diffs", () => {
   assert.equal(passages[0].workspaceId, "one");
   assert.equal(passages[0].score, 2);
   assert.deepEqual(diffLines("a\nb", "a\nc").filter((line) => line.kind !== "same").map((line) => [line.kind, line.text]), [["add", "c"], ["remove", "b"]]);
+});
+
+test("chiptune rows, examples, rendering, and validation match the tracker contract", () => {
+  assert.equal(rowSample(1, 120, 22050), 2756);
+  assert.equal(rowSample(8, 120, 22050), 22050);
+  for (let index = 0; index < 3; index++) {
+    const song = exampleSong(index);
+    validateSong(song);
+    assert.equal(song.title, ["Copper Comet", "Pocket Observatory", "Rain on the Arcade"][index]);
+    assert.ok(songDurationSeconds(song) > 0 && songDurationSeconds(song) <= 120);
+    assert.deepEqual(parseSongText(serializeSong(song)), song);
+  }
+  const instrument = defaultInstrument("Test voice");
+  const song = {
+    version: 1, title: "Tiny row", bpm: 120, rows: 16, order: [0], instruments: [instrument],
+    patterns: [Array.from({ length: 16 }, () => [null, null, null, null])],
+  };
+  song.patterns[0][0][0] = { note: 60, instrument: 0 };
+  song.patterns[0][8][0] = { note: "off", instrument: 0 };
+  validateSong(song);
+  const pcm = renderSong(song, 22050);
+  assert.equal(pcm.length, rowSample(16, 120, 22050) + Math.ceil(instrument.envelopes.volume.release * 22050));
+  assert.ok(pcm.some((value) => value !== 0));
+  assert.ok(pcm.every((value) => Number.isFinite(value) && Math.abs(value) <= 1));
+  const looped = renderSong(song, 22050, [], true);
+  assert.equal(looped.length, 2 * rowSample(16, 120, 22050));
+  const muted = renderSong(song, 22050, [0]);
+  assert.ok(muted.every((value) => value === 0));
+  assert.ok(renderAudition(instrument).some((value) => value !== 0));
+  assert.throws(() => validateSong({ ...song, rows: 24 }), /rows/);
+  assert.throws(() => validateSong({ ...song, patterns: [song.patterns[0].slice(1)] }), /patterns/);
+});
+
+test("chiptune editor helpers track cells, instruments, patterns, order, and rows without mutating inputs", () => {
+  const base = emptySong("Editor test");
+  assert.equal(base.rows, 32);
+  assert.equal(base.patterns.length, 1);
+  assert.equal(base.instruments.length, 1);
+  assert.equal(trackerKeyOffset("a"), 0);
+  assert.equal(trackerKeyOffset("K"), 12);
+  assert.equal(trackerKeyOffset("?"), null);
+  const written = setCell(base, 0, 0, 0, { note: 60, instrument: 0 });
+  assert.deepEqual(written.patterns[0][0][0], { note: 60, instrument: 0 });
+  assert.equal(base.patterns[0][0][0], null);
+  assert.equal(setCell(written, 0, 1, 0, { note: "off", instrument: 0 }).patterns[0][1][0].note, "off");
+  assert.equal(setCell(written, 0, 1, 0, null).patterns[0][0][0].note, 60);
+  assert.throws(() => setCell(base, 0, 0, 0, { note: 200, instrument: 0 }), /note/);
+  assert.equal(cloneSong(written).patterns[0][0][0].note, 60);
+
+  const added = addInstrument(written, defaultInstrument("Second"));
+  assert.equal(added.instruments.length, 2);
+  const duplicated = duplicateInstrument(added, 1);
+  assert.equal(duplicated.instruments.length, 3);
+  assert.match(duplicated.instruments[2].name, /copy/);
+  const updated = updateInstrument(duplicated, 0, { ...duplicated.instruments[0], volume: 0.25 });
+  assert.equal(updated.instruments[0].volume, 0.25);
+  const referenced = setCell(updated, 0, 2, 1, { note: 64, instrument: 2 });
+  const removed = removeInstrument(referenced, 1);
+  assert.equal(removed.instruments.length, 2);
+  assert.equal(removed.patterns[0][2][1].instrument, 1);
+  assert.equal(removeInstrument(setCell(updated, 0, 3, 0, { note: 67, instrument: 0 }), 0).patterns[0][3][0].instrument, 0);
+  assert.throws(() => removeInstrument(base, 0), /at least one/);
+
+  const secondPattern = addPattern(updated);
+  assert.equal(secondPattern.patterns.length, 2);
+  assert.equal(secondPattern.patterns[1].length, 32);
+  const copied = duplicatePattern(secondPattern, 0);
+  assert.deepEqual(copied.patterns[2], copied.patterns[0]);
+  const ordered = appendOrderStep(copied, 2);
+  assert.deepEqual(ordered.order, [0, 2]);
+  assert.deepEqual(moveOrderStep(ordered, 1, -1).order, [2, 0]);
+  assert.deepEqual(removeOrderStep(moveOrderStep(ordered, 1, -1), 0).order, [0]);
+  assert.deepEqual(removePattern(ordered, 0).order, [1]);
+  assert.throws(() => removeOrderStep(removeOrderStep(ordered, 1), 0), /at least one/);
+  assert.throws(() => removePattern(base, 0), /at least one/);
+
+  const resized = updateSong(base, { title: "Shorter", bpm: 90, rows: 16 });
+  assert.equal(resized.title, "Shorter");
+  assert.equal(resized.bpm, 90);
+  assert.equal(resized.rows, 16);
+  assert.equal(resized.patterns[0].length, 16);
+  assert.equal(base.title, "Editor test");
+  assert.throws(() => updateSong(exampleSong(0), { bpm: 40 }), /120 seconds/);
+});
+
+test("fft finds sine bins and extracts numeric series from tables and text", () => {
+  assert.equal(nextPowerOfTwo(1000), 1024);
+  const size = 1024;
+  const samples = Float64Array.from({ length: size }, (_, index) => Math.sin(2 * Math.PI * 64 * index / size));
+  const magnitude = fftMagnitude(samples, size);
+  assert.equal(magnitude.length, size / 2 + 1);
+  let peak = 0;
+  for (let index = 1; index < magnitude.length; index++) if (magnitude[index] > magnitude[peak]) peak = index;
+  assert.ok(peak >= 63 && peak <= 65, `peak bin ${peak}`);
+  assert.ok(magnitude[peak] > 0.2);
+  assert.deepEqual(Array.from(numbersFromTable([["a", "1"], ["b", "2"], ["c", "4"]], ["label", "value"])), [1, 2, 4]);
+  assert.deepEqual(Array.from(numbersFromText("time=1.5 value 2e1 end")), [1.5, 20]);
 });
 
 test("graph export flush waits for all registered pending drafts", async () => {

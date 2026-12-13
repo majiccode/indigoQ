@@ -8,6 +8,7 @@ import { downloadText } from "@/lib/workspaceData";
 import { exportGraph } from "@/lib/graphApi";
 
 const EXAMPLES = [
+  { file: "chiptune-fft", name: "Chiptune → FFT", description: "Four-channel tracker song → realtime spectrum. Press Play in Chiptune Tracker and watch the FFT Analyzer draw the live audio; no AI or hardware needed." },
   { file: "state-store", name: "Greenhouse Guardian", description: "Sensors → State Store → Dashboard. Sustained heat changes fan settings and latches an alarm; cool down to recover. No hardware needed." },
   { file: "contract-mocker", name: "Mock Payment API", description: "Start here: Go online, send a test webhook, inspect captured traffic, then add latency, failures, or drops from Shared Controls. No AI or hardware needed." },
   { file: "live-translator", name: "Live Translator", description: "Speech → Ollama translation → streamed spoken sentences. Enable Voice follow and TTS Follow, choose languages, then speak and pause." },

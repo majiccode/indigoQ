@@ -16,6 +16,7 @@ Export Files workspace. Each tool is also available from the workspace picker.
 | Browser-approved BLE peripheral | BLE Explorer → Dashboard / Chart Studio | Live sensor table and log |
 | TextEditor code + text/table inputs | Python Sandbox → Data Table / Ollama / FileWorkspace | Section outputs, tables, and matplotlib/PIL images |
 | Shared Controls + TextEditor/Ollama/Python Sandbox | Contract & Traffic Mocker → Chart Studio / Data Table / Dashboard | Mock API traffic, chaos, and dynamic responses |
+| Chiptune Tracker audio / numeric table or text | FFT Analyzer → Data Table / Chart Studio | Realtime audio spectrum or static numeric FFT |
 
 Edits to circuits, model geometry, scene instances, and tool settings are saved
 with the graph. Export/publish actions create explicit downstream snapshots and
@@ -566,6 +567,57 @@ Each track has its own segmented LED equalizer and **Rec**, **Loop**, **Mute**,
   other loops. Microphone capture requires Chrome or Edge on localhost or HTTPS.
   Positive **Advanced → Input trim** values remove latency from the start of
   sync recordings; negative values add a short lead-in.
+
+## Chiptune Tracker
+
+The **Chiptune Tracker** (`chiptune`) is a browser port of the
+[`chiptune.py`](https://github.com/majiccode/chiptune/blob/main/chiptune.py)
+four-channel tracker and synthesis engine. It renders songs to mono PCM, loops
+playback through Web Audio, and publishes a live `audio` output for the FFT
+Analyzer.
+
+- **Tracker** shows the selected pattern as four channel columns. Click a cell,
+  then use `A W S E D F T G Y H U J K` to enter notes, digits to choose the pen
+  instrument, Space for OFF, Backspace/Delete to clear, `[`/`]` to change
+  octave, and arrows or Enter to move. Add, duplicate, or delete patterns and
+  edit the song order; **New song** starts a blank 32-row song. During playback
+  a green playhead highlights the current row and scrolls the grid to follow it.
+- **Instruments** tab creates, duplicates, and deletes voices. Each instrument
+  chooses `sine`, `triangle`, `saw`, `square`, or `noise`, plus volume, tune,
+  pulse width, cutoff, and per-target `volume` / `pitch` / `cutoff` / `pulse`
+  ADSR envelopes. Audition renders the current voice; songs including release
+  tails are capped at 120 seconds.
+- **Song JSON** remains the saved format and mirrors the Python project:
+  `version`, `title`, `bpm`, `rows` (16, 32, or 64), `patterns`, `order`, and
+  `instruments`. Rows are sixteenth notes; an empty cell holds the previous
+  note, `{"note":"off", ...}` releases it, and a new note steals the old voice
+  with a short fade.
+- **Transport** has explicit Play/Stop, Loop, sample rate (22.05/44.1 kHz), and a
+  master level. Muting channels affects the next Play because playback uses a
+  rendered snapshot.
+- **Examples** load *Copper Comet*, *Pocket Observatory*, or *Rain on the Arcade*.
+  Load **Examples → Chiptune → FFT** for a ready-wired tracker, spectrum, and
+  Shared Controls master.
+- **Export WAV** renders one pass and saves the file in this workspace and every
+  connected outgoing FileWorkspace. The audio output is transient and is never
+  written to the graph.
+
+## FFT Analyzer
+
+The **FFT Analyzer** (`fft`) renders a Hann-windowed FFT with a dB grid,
+log/linear frequency mapping, smoothing, and peak hold. It accepts:
+
+- A live `audio` source. Wire **Chiptune Tracker → FFT Analyzer**, select the
+  source, and press Play in the tracker. The analyzer reads an in-page
+  `AnalyserNode`, so audio never leaves the browser and nothing extra is saved.
+- A numeric `table` (first column with at least two numbers) for a static
+  spectrum.
+- Numeric `text` for a static spectrum when no suitable table column exists.
+
+Choose the FFT size (1024, 2048, or 4096), frequency scale, smoothing, and
+displayed frequency range. **Publish spectrum** saves a `frequency_hz` /
+`level_db` table and a short text summary for Data Table, Chart Studio, SQL, or
+other downstream consumers.
 
 ## Contract & Traffic Mocker
 

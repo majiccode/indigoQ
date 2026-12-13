@@ -1,0 +1,29 @@
+{
+  "format": "indigoq", "version": 1,
+  "graph": {
+    "workspaces": [
+      {
+        "id": "chiptune-guide", "name": "Start here — Chiptune → FFT", "type": "text-editor",
+        "x": 0, "y": 0, "width": 420, "height": 560, "contents": [],
+        "editor": { "name": "README.txt", "sourceWorkspaceId": null, "sourceFileId": null, "text": "CHIPTUNE TRACKER → FFT ANALYZER\n\n1. Press Play in the Chiptune Tracker. It renders a four-channel tracker song and loops it.\n2. Watch the FFT Analyzer draw a realtime spectrum of the audio through a wiring-only audio bus.\n3. Open the Tracker tab to enter notes and watch the green playhead follow playback, or the Instruments tab to build a new voice. Try the other sample songs, mute channels, or use the Shared Controls master slider.\n4. Export WAV saves a rendered file in the tracker and into connected FileWorkspaces.\n5. Publish spectrum saves the current FFT bins as a frequency/level table for Data Table, Chart Studio, or SQL.\n\nAudio is synthesized in the browser from chiptune.py-style waves, ADSR envelopes, one-pole filtering, pulse width, noise drums, note stealing, and tanh limiting. Playback and export start only after you click. The FFT workspace also accepts a numeric table or text source for a static transform.\n\nThe audio connection means no samples are saved or uploaded; the analyzer reads the live AudioContext analyser while the song plays." }
+      },
+      {
+        "id": "chiptune-controls", "name": "Chiptune Master", "type": "controls",
+        "x": 0, "y": 620, "width": 420, "height": 240, "contents": [],
+        "tool": { "kind": "controls", "settings": {}, "text": "[{\"name\":\"master\",\"type\":\"number\",\"value\":0.8,\"min\":0,\"max\":2,\"step\":0.01}]", "output": "{\"master\":0.8}" }
+      },
+      {
+        "id": "chiptune-tracker", "name": "Copper Comet", "type": "chiptune",
+        "x": 500, "y": 0, "width": 660, "height": 860, "contents": []
+      },
+      {
+        "id": "chiptune-fft", "name": "Live Spectrum", "type": "fft",
+        "x": 1240, "y": 0, "width": 740, "height": 560, "contents": []
+      }
+    ],
+    "wires": [
+      { "id": "chiptune-audio", "source": "chiptune-tracker", "sourcePort": { "side": "right", "t": 0.35 }, "target": "chiptune-fft", "targetPort": { "side": "left", "t": 0.5 } },
+      { "id": "chiptune-master", "source": "chiptune-controls", "sourcePort": { "side": "right", "t": 0.5 }, "target": "chiptune-tracker", "targetPort": { "side": "left", "t": 0.12 } }
+    ]
+  }
+}
