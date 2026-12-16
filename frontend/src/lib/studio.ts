@@ -15,6 +15,7 @@ export const STUDIO_NAMES: Record<StudioKind, string> = {
   "signal-loom": "Signal Loom", "time-machine": "Time Machine",
   "state-store": "State Store", "slide-show": "Slide Show",
   "contract-mocker": "Contract & Traffic Mocker",
+  rotoscope: "RotoScope",
 };
 export const PYTHON_SANDBOX_EXAMPLE = `# %% Imports
 import math

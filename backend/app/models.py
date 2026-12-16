@@ -44,6 +44,7 @@ StudioKind = Literal[
     "python-sandbox",
     "slide-show",
     "contract-mocker",
+    "rotoscope",
 ]
 
 

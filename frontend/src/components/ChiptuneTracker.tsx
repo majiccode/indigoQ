@@ -30,6 +30,22 @@ export default function ChiptuneTracker({ song, pattern, instrument, playhead, o
   const grid = useRef<HTMLDivElement>(null);
   const selectedCell = useRef<HTMLDivElement>(null);
   const playingRowElement = useRef<HTMLDivElement>(null);
+
+  const scrollRowIntoGrid = (element: HTMLElement | null) => {
+    const container = grid.current;
+    if (!container || !element) return;
+    const containerRect = container.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
+    const top = elementRect.top - containerRect.top + container.scrollTop;
+    const bottom = top + elementRect.height;
+    const head = container.querySelector(".chiptune-grid-head");
+    const headHeight = head ? head.getBoundingClientRect().height : 0;
+    const viewTop = container.scrollTop + headHeight;
+    const viewBottom = container.scrollTop + container.clientHeight;
+    if (top < viewTop) container.scrollTop = Math.max(0, top - headHeight);
+    else if (bottom > viewBottom) container.scrollTop = bottom - container.clientHeight;
+  };
+
   const activePattern = Math.min(pattern, song.patterns.length - 1);
   const activeInstrument = Math.min(instrument, song.instruments.length - 1);
   const row = Math.min(cursor.row, song.rows - 1);
@@ -39,11 +55,11 @@ export default function ChiptuneTracker({ song, pattern, instrument, playhead, o
   const rows: ChiptuneRow[] = song.patterns[activePattern];
 
   useEffect(() => {
-    selectedCell.current?.scrollIntoView({ block: "nearest" });
+    scrollRowIntoGrid(selectedCell.current);
   }, [row, channel, activePattern]);
 
   useEffect(() => {
-    if (playingRow !== null) playingRowElement.current?.scrollIntoView({ block: "nearest" });
+    if (playingRow !== null) scrollRowIntoGrid(playingRowElement.current);
   }, [playingRow, activePattern]);
 
   const edit = (cell: ChiptuneCell | null, advance: boolean) => {

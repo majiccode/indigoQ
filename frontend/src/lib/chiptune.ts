@@ -165,6 +165,34 @@ export function parseSongText(text: string): ChiptuneSong {
   return validateSong(JSON.parse(text));
 }
 
+const JSON_FENCE = /```(?:json)?\s*([\s\S]*?)\s*```/i;
+
+export function parseGeneratedSong(text: string): ChiptuneSong {
+  const trimmed = text.trim();
+  const fenced = trimmed.match(JSON_FENCE);
+  const body = fenced ? fenced[1] : trimmed;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("The model did not return a song JSON object.");
+  return validateSong(JSON.parse(body.slice(start, end + 1)));
+}
+
+export const CHIPTUNE_AI_SYSTEM = [
+  "You compose original chiptune tracker songs. Reply with ONLY one JSON object and no prose or Markdown.",
+  'Top-level keys: version, title, bpm, rows, patterns, order, instruments. version is 1.',
+  "title is 1-80 printable ASCII characters. bpm is 40-300. rows is 16, 32, or 64.",
+  "patterns holds 1-16 patterns. Each pattern has exactly `rows` rows and each row has exactly four channel cells.",
+  'A cell is null (sustain the previous note), or {"note": midi, "instrument": index} where midi is 24-107, or {"note": "off"} to release.',
+  "order lists pattern indices to play in sequence (1-64 entries).",
+  "instruments holds 1-32 voices. Each voice has exactly: name, wave, volume, tune, pulse, cutoff, envelopes.",
+  'wave is "sine", "triangle", "saw", "square", or "noise". volume is 0-1, tune -24..24, pulse 0.05-0.95, cutoff 100-18000.',
+  "envelopes has exactly volume, pitch, cutoff, and pulse; each has exactly attack (0-10), decay (0-10), sustain (0-1), release (0-10), and depth.",
+  "depth ranges: volume 0-1, pitch -48..48, cutoff -18000..18000, pulse -0.9..0.9.",
+  "Use MIDI notes (69 = A4). Keep the whole song including release tails under 120 seconds. Do not add keys not listed here.",
+"Example shape (one 16-row pattern, two instruments):",
+'{"version":1,"title":"AI Example","bpm":120,"rows":16,"patterns":[[[{"note":60,"instrument":0},null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null],[null,null,null,null]]],"order":[0],"instruments":[{"name":"Lead","wave":"square","volume":0.7,"tune":0,"pulse":0.5,"cutoff":8000,"envelopes":{"volume":{"attack":0.005,"decay":0.12,"sustain":0.65,"release":0.12,"depth":1},"pitch":{"attack":0.005,"decay":0.12,"sustain":0.65,"release":0.12,"depth":0},"cutoff":{"attack":0.005,"decay":0.12,"sustain":0.65,"release":0.12,"depth":0},"pulse":{"attack":0.005,"decay":0.12,"sustain":0.65,"release":0.12,"depth":0}}}]}',
+].join("\n");
+
 export function serializeSong(song: ChiptuneSong): string {
   return JSON.stringify(song, null, 2);
 }

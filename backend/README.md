@@ -41,7 +41,7 @@ IDs remain in-page state; completed/partial answers use normal tool persistence.
 The schema includes `ascii-art`, `ambient-mood`, `beatbox`, `chiptune`, `fft`,
 `usb-debug`, `ble-explorer`, `signal-loom`, `time-machine`,
 `electronic-workspace`, `ffmpeg`, `model-workspace`, `world-workspace`,
-`python-sandbox`, `slide-show`, and `contract-mocker`. They
+`python-sandbox`, `slide-show`, `contract-mocker`, and `rotoscope`. They
 use the shared studio state: `kind`, `settings`, `text`, `output`, optional
 `table`, and `files`.
 Circuit/model/scene drafts live in `text`; explicit exports publish snapshots in
@@ -71,6 +71,26 @@ input media file (base64 data URL). Supported operations are extract-audio,
 convert-audio, convert-video, and trim, with output formats MP3/WAV/AAC/OGG/FLAC
 for audio and MP4/WebM/MKV for video. It returns the result as a base64 data URL.
 Requires the `ffmpeg` binary on the backend host; returns 503 if it is missing.
+
+`POST /api/studio/rotoscope/detect` accepts a base64 video data URL, a frame
+time, and segmentation settings. It extracts and processes only that frame for a
+fast preview and returns detected polygons for the current frame. Motion mode
+uses foreground/background color models guided by `focusX`, `focusY`,
+`focusWidth`, `focusHeight`, `subjectThreshold`, and `centerBias`; the UI exposes
+these as subject-framing controls with center-subject defaults. Requires
+`ffmpeg` and `ffprobe`; returns 503 if they are missing.
+
+`POST /api/studio/rotoscope/analyze` accepts a base64 video data URL, a clip
+window, and segmentation settings. It samples frames with local `ffmpeg`,
+estimates a background, finds moving/contrasting regions (or edge-enclosed
+shapes), simplifies contours, and tracks objects across frames with numpy and
+Pillow. The response contains per-frame polygon rings grouped by tracked object
+for the browser to delta-encode into `.roto` and export as a self-contained HTML
+player. Requires `ffmpeg` and `ffprobe`; returns 503 if they are missing. Any
+clip length is accepted; frames are streamed through analysis to keep memory
+bounded, and extraction time scales with clip duration. Very long clips take
+longer and produce larger `.roto` files; lower Sample FPS or Max edge for faster
+processing.
 
 Image conversion, mood analysis, circuit editing, 3D rendering, and WebUSB run
 in the browser. Web Bluetooth GATT access and BLE subscriptions also run in the

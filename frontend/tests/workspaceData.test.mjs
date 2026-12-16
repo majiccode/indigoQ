@@ -36,7 +36,7 @@ const { transformInput } = load("transform");
 const { autoUpdateEnabled, incomingSnapshot } = load("autoUpdate");
 const { STORE_DEFAULT, parseStateMachine, storeInputs, conditionMatches, startStore, stepStore, enterStore, storeOutput, storeHistory } = load("stateStore");
 const { SLIDE_LAYOUTS, slideBlocks, slideRegions, slideBinding, resolveSlideContent } = load("slideshow");
-const { addInstrument, addPattern, appendOrderStep, cloneSong, defaultInstrument, duplicateInstrument, duplicatePattern, emptySong, exampleSong, moveOrderStep, parseSongText, removeInstrument, removeOrderStep, removePattern, renderAudition, renderSong, rowSample, serializeSong, setCell, songDurationSeconds, trackerKeyOffset, updateInstrument, updateSong, validateSong } = load("chiptune");
+const { CHIPTUNE_AI_SYSTEM, addInstrument, addPattern, appendOrderStep, cloneSong, defaultInstrument, duplicateInstrument, duplicatePattern, emptySong, exampleSong, moveOrderStep, parseGeneratedSong, parseSongText, removeInstrument, removeOrderStep, removePattern, renderAudition, renderSong, rowSample, serializeSong, setCell, songDurationSeconds, trackerKeyOffset, updateInstrument, updateSong, validateSong } = load("chiptune");
 const { fftMagnitude, nextPowerOfTwo, numbersFromTable, numbersFromText } = load("fft");
 
 test("slide source tags preserve their position, ignore code fences and survive section reorder", () => {
@@ -918,6 +918,16 @@ test("chiptune rows, examples, rendering, and validation match the tracker contr
   assert.ok(renderAudition(instrument).some((value) => value !== 0));
   assert.throws(() => validateSong({ ...song, rows: 24 }), /rows/);
   assert.throws(() => validateSong({ ...song, patterns: [song.patterns[0].slice(1)] }), /patterns/);
+});
+
+test("chiptune AI responses accept fenced or prose-wrapped song JSON and reject invalid songs", () => {
+  const song = exampleSong(0);
+  const json = serializeSong(song);
+  assert.deepEqual(parseGeneratedSong(json), song);
+  assert.deepEqual(parseGeneratedSong(`Sure! Here is a song:\n\`\`\`json\n${json}\n\`\`\`\nEnjoy.`), song);
+  assert.throws(() => parseGeneratedSong("no json here"), /song JSON/);
+  assert.throws(() => parseGeneratedSong('{"version":1}'), /version|title|must contain/);
+  for (const key of ["patterns", "order", "instruments", "envelopes", "depth", "120"]) assert.match(CHIPTUNE_AI_SYSTEM, new RegExp(key));
 });
 
 test("chiptune editor helpers track cells, instruments, patterns, order, and rows without mutating inputs", () => {

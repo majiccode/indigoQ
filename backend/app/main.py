@@ -35,6 +35,7 @@ from .models import (
 from .ocr import create_router as create_ocr_router
 from .ollama import router as ollama_router
 from .python_sandbox import router as python_sandbox_router
+from .rotoscope import router as rotoscope_router
 from .store import GraphStore
 from .studio import create_router as create_studio_router
 from .system import router as system_router
@@ -78,6 +79,7 @@ def create_app(data_file: Path | None = None) -> FastAPI:
     app.include_router(ffmpeg_router)
     app.include_router(create_studio_router(store))
     app.include_router(python_sandbox_router)
+    app.include_router(rotoscope_router)
     app.include_router(system_router)
     app.include_router(create_transcribe_router(store))
 

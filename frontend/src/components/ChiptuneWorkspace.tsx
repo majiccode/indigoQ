@@ -8,6 +8,7 @@ import { connectedControls } from "@/lib/studioRuntime";
 import { clearAnalyser, setAnalyser } from "@/lib/audioRuntime";
 import { encodeWav } from "@/lib/beatbox";
 import {
+  CHIPTUNE_AI_SYSTEM,
   CHIPTUNE_EXAMPLE_NAMES,
   addInstrument,
   addPattern,
@@ -17,6 +18,7 @@ import {
   emptySong,
   exampleSong,
   moveOrderStep,
+  parseGeneratedSong,
   parseSongText,
   removeInstrument,
   removeOrderStep,
@@ -37,6 +39,7 @@ import {
 import ChiptuneInstrumentEditor from "./ChiptuneInstrumentEditor";
 import ChiptuneTracker from "./ChiptuneTracker";
 import { StudioShell, useStudio } from "./StudioKit";
+import { fetchModels, generateText } from "@/lib/ollamaApi";
 
 interface Engine {
   context: AudioContext;
@@ -67,6 +70,8 @@ function safeName(title: string) {
   const name = title.replace(/[^A-Za-z0-9._ -]+/g, "").trim();
   return `${name || "chiptune"}.wav`;
 }
+
+const DEFAULT_AI_PROMPT = "Compose a cheerful 16-row chiptune in C major with a lead melody, a walking bass line, and a fast arpeggio. Use two patterns and four instruments.";
 
 function TitleField({ value, onCommit }: { value: string; onCommit: (title: string) => boolean }) {
   const commit = (input: HTMLInputElement) => {
@@ -102,17 +107,25 @@ export default function ChiptuneWorkspace(props: TypedWorkspaceProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [panel, setPanel] = useState<"tracker" | "instruments" | "json">("tracker");
+  const [panel, setPanel] = useState<"tracker" | "instruments" | "json" | "ai">("tracker");
   const [pattern, setPattern] = useState(0);
   const [instrument, setInstrument] = useState(0);
   const [playhead, setPlayhead] = useState<{ pattern: number; row: number } | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiPhase, setAiPhase] = useState("");
+  const [aiSourceId, setAiSourceId] = useState("");
   const engine = useRef<Engine | null>(null);
   const auditionContext = useRef<AudioContext | null>(null);
+  const aiAbort = useRef<AbortController | null>(null);
   const visual = useRef<HTMLCanvasElement>(null);
   const lastPlayPattern = useRef(-1);
 
   const patternIndex = song ? Math.min(pattern, song.patterns.length - 1) : 0;
   const instrumentIndex = song ? Math.min(instrument, song.instruments.length - 1) : 0;
+  const ollamaSources = app.sources.filter((source) => source.tool?.kind === "ollama");
+  const aiSource = ollamaSources.find((source) => source.id === aiSourceId) ?? ollamaSources[0];
+  const aiModel = aiSource?.tool?.kind === "ollama" ? aiSource.tool.model : "";
+  const aiPrompt = typeof app.state.settings.aiPrompt === "string" ? app.state.settings.aiPrompt : DEFAULT_AI_PROMPT;
   const loop = app.state.settings.loop !== false;
   const sampleRate = Number(app.state.settings.sampleRate) === 44100 ? 44100 : 22050;
   const master = clamp(Number(controls.master ?? app.state.settings.master ?? 0.8), 0, 2);
@@ -161,7 +174,6 @@ export default function ChiptuneWorkspace(props: TypedWorkspaceProps) {
   const handleBpm = (bpm: number) => song ? mutate((current) => updateSong(current, { bpm })) : false;
   const handleRows = (rows: 16 | 32 | 64) => { if (!song || rows === song.rows) return; mutate((current) => updateSong(current, { rows })); };
   const newSong = () => {
-    if (!window.confirm("Start a new song? This replaces the current tracker song.")) return;
     stopEngine();
     setPattern(0);
     setInstrument(0);
@@ -178,9 +190,61 @@ export default function ChiptuneWorkspace(props: TypedWorkspaceProps) {
     setNotice(`Loaded ${CHIPTUNE_EXAMPLE_NAMES[index]}`);
     app.patch({ text: serializeSong(exampleSong(index)) });
   };
+  const generate = async () => {
+    if (!aiSource) {
+      setError("Wire an Ollama workspace into this Chiptune workspace first.");
+      return;
+    }
+    if (aiSource.tool?.kind !== "ollama") return;
+    const tool = aiSource.tool;
+    const description = aiPrompt.trim();
+    if (!description) {
+      setError("Describe the chiptune you want the model to compose.");
+      return;
+    }
+    const abort = new AbortController();
+    aiAbort.current = abort;
+    stopEngine();
+    setAiBusy(true);
+    setAiPhase("");
+    setError("");
+    setNotice("");
+    let output = "";
+    try {
+      let model = tool.model;
+      if (!model) {
+        const installed = await fetchModels(abort.signal);
+        model = installed[0] ?? "";
+      }
+      if (!model) throw new Error("No Ollama model is available. Pull a model in Ollama, then Refresh models.");
+      output = await generateText({
+        model,
+        system: CHIPTUNE_AI_SYSTEM,
+        prompt: `${description}\n\nReturn only the song JSON.`,
+        temperature: tool.temperature,
+        jsonOutput: true,
+      }, abort.signal, () => {}, (phase) => {
+        setAiPhase(phase === "thinking" ? "Model is thinking" : "Generating answer");
+      });
+      const next = parseGeneratedSong(output);
+      if (abort.signal.aborted) return;
+      setPattern(0);
+      setInstrument(0);
+      setPanel("tracker");
+      setNotice(`Composed “${next.title}” with ${model}`);
+      app.patch({ text: serializeSong(next) });
+    } catch (reason) {
+      const detail = abort.signal.aborted ? "Stopped waiting for the model." : message(reason);
+      setError(output ? `${detail}\n\nModel returned: ${output.slice(0, 300)}` : detail);
+    } finally {
+      setAiBusy(false);
+      if (aiAbort.current === abort) aiAbort.current = null;
+    }
+  };
 
   useEffect(() => () => {
     stopEngine();
+    aiAbort.current?.abort();
     const context = auditionContext.current;
     auditionContext.current = null;
     if (context) void context.close().catch(() => {});
@@ -358,7 +422,9 @@ export default function ChiptuneWorkspace(props: TypedWorkspaceProps) {
     }
   };
 
-  const status = busy
+  const status = aiBusy
+    ? `${aiPhase || "Loading model / waiting for first token…"}`
+    : busy
     ? "Rendering audio…"
     : playing
       ? `Playing ${song?.title ?? ""}${loop ? " (loop)" : ""}`
@@ -392,6 +458,7 @@ export default function ChiptuneWorkspace(props: TypedWorkspaceProps) {
     <div className="chiptune-tabs" role="tablist" aria-label="Chiptune editor">
       <button type="button" role="tab" aria-selected={panel === "tracker"} className={panel === "tracker" ? "is-active" : ""} disabled={!song} onClick={() => setPanel("tracker")}>Tracker</button>
       <button type="button" role="tab" aria-selected={panel === "instruments"} className={panel === "instruments" ? "is-active" : ""} disabled={!song} onClick={() => setPanel("instruments")}>Instruments</button>
+      <button type="button" role="tab" aria-selected={panel === "ai"} className={panel === "ai" ? "is-active" : ""} onClick={() => setPanel("ai")}>Compose with AI</button>
       <button type="button" role="tab" aria-selected={panel === "json"} className={panel === "json" ? "is-active" : ""} onClick={() => setPanel("json")}>Song JSON</button>
     </div>
     {panel === "tracker" && (song
@@ -400,6 +467,16 @@ export default function ChiptuneWorkspace(props: TypedWorkspaceProps) {
     {panel === "instruments" && (song
       ? <ChiptuneInstrumentEditor song={song} selected={instrumentIndex} onSelect={setInstrument} onInstrument={handleInstrument} onAdd={handleAddInstrument} onDuplicate={handleDuplicateInstrument} onRemove={handleRemoveInstrument} onAudition={(next) => { void audition(next); }} />
       : <p className="tool-hint">Fix the song JSON before editing instruments.</p>)}
+    {panel === "ai" && <div className="tool-field">
+      {ollamaSources.length > 1 && <label>Model source<select aria-label="Ollama source" value={aiSource?.id ?? ""} onChange={(event) => setAiSourceId(event.target.value)}>{ollamaSources.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}</select></label>}
+      <label>Describe the song<textarea aria-label="Chiptune AI prompt" placeholder={DEFAULT_AI_PROMPT} value={aiPrompt} onChange={(event) => app.setting("aiPrompt", event.target.value)} /></label>
+      <div className="tool-toolbar">
+        <button type="button" className="tool-primary" disabled={aiBusy || !ollamaSources.length || !aiPrompt.trim()} onClick={() => void generate()}>{aiBusy ? "Composing…" : "Generate song"}</button>
+        {aiBusy && <button type="button" onClick={() => aiAbort.current?.abort()}>Stop</button>}
+        <span role="status">{aiSource ? `${aiModel || "First installed model"} · replaces the current song` : "No Ollama workspace wired in"}</span>
+      </div>
+      <small className="tool-hint">{ollamaSources.length ? "Wire Ollama → Chiptune, choose a model in the Ollama workspace, then describe a song here. The model returns song JSON, which is validated before it replaces the tracker." : "Wire an Ollama workspace into this Chiptune workspace to compose songs with the selected local model."}</small>
+    </div>}
     {panel === "json" && <label className="tool-field">Song JSON
       <textarea className="studio-code" aria-label="Chiptune song JSON" spellCheck={false} value={app.state.text} onChange={(event) => app.patch({ text: event.target.value })} />
     </label>}

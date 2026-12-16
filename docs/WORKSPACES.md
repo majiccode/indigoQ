@@ -592,6 +592,11 @@ Analyzer.
   `instruments`. Rows are sixteenth notes; an empty cell holds the previous
   note, `{"note":"off", ...}` releases it, and a new note steals the old voice
   with a short fade.
+- **Compose with AI** appears when an **Ollama** workspace is wired into the
+  tracker. Pick the model in Ollama, describe the song, and press **Generate
+  song**. The model returns strict song JSON, which is validated before it
+  replaces the current tracker; Stop cancels a slow generation. If no model is
+  selected, the first installed model is used.
 - **Transport** has explicit Play/Stop, Loop, sample rate (22.05/44.1 kHz), and a
   master level. Muting channels affects the next Play because playback uses a
   rendered snapshot.
@@ -673,6 +678,56 @@ returns `503` to new requests.
 - The workspace publishes `text` and `table`, so it can feed Dashboard, Chart
   Studio, Data Table, SQL Explorer, Time Machine, or any text consumer. Add
   shared controls as wires for live chaos tuning while traffic is flowing.
+
+## RotoScope
+
+**RotoScopeWorkspace** (`rotoscope`, displayed as **RotoScope**) turns a video
+window into a realtime polygon animation.
+
+1. Load a local video with **Load local video** or wire a FileWorkspace video to
+   this workspace and choose it under **Video source**.
+2. Use the bottom **Clip timeline** to scrub, play/pause the source, and trim
+   the window. Click or drag the track to scrub, drag the purple clip to move
+   it, drag its edge handles to trim, or use **Set in** / **Set out** (shortcuts
+   `I` / `O`) at the playhead. Any clip length is allowed; lower **Sample FPS**
+   or **Max edge** for long videos to keep processing fast.
+3. Adjust **Detection settings** when needed: **Moving / changing regions**
+   (static-camera background subtraction) or **Edges / static shapes**, sample
+   FPS, max analysis edge, sensitivity, polygon simplification, minimum area, and
+   jitter smoothing.
+4. Click **Detect objects** for a quick preview: only the current frame is
+   decoded and processed with numpy/Pillow. Detected regions appear as colored
+   outlines with an object list; untick objects you do not want to keep.
+   The default motion mode estimates the main foreground subject against a
+   color model of the background, so Detect objects can trace a person or other
+   subject on a single frame without temporal data. Open **Detection settings**
+   to tune subject framing (**Focus X/Y**, **Subject width/height**), **Subject
+   threshold** (lower includes more pixels), and **Center bias** for different
+   footage; **Reset defaults** restores the tuned center-subject values.
+   Classical CV still uses contrast and motion rather than semantic labels, so
+   use the overlays to confirm the subject.
+5. Click **Generate rotoscope**. This samples every frame in the selected window
+   with local FFmpeg, tracks the kept objects across the window, converts them
+   to polygons, delta-compresses per frame (unchanged frames and changed
+   vertices are encoded compactly; topology changes use keyframes), and saves
+   `<name>-roto.roto`. The main stage switches to realtime playback with
+   interpolation between sampled frames, play/pause, looping, and an
+   editing-style scrubber.
+6. Use **Source & objects**, **Overlay**, and **Rotoscope playback** to inspect
+   the source video, composite the generated polygons over the synced source
+   video, or watch the rotoscope alone. Overlay playback drives both the video
+   and polygon animation from one timeline, including loop and scrub.
+7. **Export player** creates `<name>-player.html`, a single self-contained file
+   with inline JavaScript/CSS and the rotoscope data embedded. It renders the
+   polygons with Canvas 2D and `requestAnimationFrame`; no third-party libraries
+   or network resources are used.
+
+Generated `.roto` and `.html` files download from the workspace's file links and
+are saved into any connected outgoing FileWorkspace (`files` output). The `.roto`
+format stores quantized coordinates, spatial deltas on keyframes, changed-vertex
+deltas between frames, and object colors. FFmpeg (including `ffprobe`) must be
+installed on the backend host. Browser playback of the source video depends on
+browser codecs.
 
 ## Related documentation
 

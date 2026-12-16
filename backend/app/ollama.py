@@ -66,6 +66,11 @@ async def generate(body: GenerateRequest, request: Request) -> StreamingResponse
                     break
                 if line:
                     yield line + "\n"
+                    try:
+                        if json.loads(line).get("done") is True:
+                            break
+                    except (ValueError, TypeError):
+                        pass
         except httpx.HTTPError:
             yield json.dumps({"error": "Connection to Ollama was interrupted"}) + "\n"
         finally:
