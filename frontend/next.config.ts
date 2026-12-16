@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   ...(!staticExport ? {
     // Files are stored as base64 in graph requests, so allow that overhead too.
-    experimental: { proxyClientMaxBodySize: "150mb" },
+    // Long-running analyses (e.g. full-clip rotoscope) exceed the 30s proxy default.
+    experimental: { proxyClientMaxBodySize: "150mb", proxyTimeout: 15 * 60 * 1000 },
     async rewrites() {
       return [
         { source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` },
